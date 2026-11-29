@@ -424,7 +424,12 @@ const updateOrderStatus = async (req, res) => {
     if (!status) {
       return errorResponse(res, 400, 'Status pesanan wajib disertakan.');
     }
-    await db.query(`UPDATE orders SET status = ? WHERE id = ? OR order_number = ?`, [status, id, id]);
+    const isNumeric = /^\d+$/.test(String(id));
+    if (isNumeric) {
+      await db.query(`UPDATE orders SET status = ? WHERE id = ?`, [status, parseInt(id, 10)]);
+    } else {
+      await db.query(`UPDATE orders SET status = ? WHERE order_number = ?`, [status, String(id)]);
+    }
     return successResponse(res, 200, `Status pesanan #${id} berhasil diubah menjadi: ${status}`);
   } catch (error) {
     console.error('Update Order Status Error:', error);
@@ -438,7 +443,12 @@ const updateOrderStatus = async (req, res) => {
 const deleteOrder = async (req, res) => {
   try {
     const { id } = req.params;
-    await db.query(`DELETE FROM orders WHERE id = ? OR order_number = ?`, [id, id]);
+    const isNumeric = /^\d+$/.test(String(id));
+    if (isNumeric) {
+      await db.query(`DELETE FROM orders WHERE id = ?`, [parseInt(id, 10)]);
+    } else {
+      await db.query(`DELETE FROM orders WHERE order_number = ?`, [String(id)]);
+    }
     return successResponse(res, 200, `Pesanan #${id} berhasil diselesaikan dan dihilangkan dari riwayat.`);
   } catch (error) {
     console.error('Delete Order Error:', error);

@@ -111,32 +111,30 @@ class _OrderProcessScreenState extends State<OrderProcessScreen> with SingleTick
     final progress = (_totalSeconds - _remainingSeconds) / _totalSeconds;
 
     return WillPopScope(
-      onWillPop: () async {
-        if (!isReady) {
-          final shouldLeave = await showDialog<bool>(
-            context: context,
-            builder: (ctx) => AlertDialog(
-              title: const Text('Pesanan Sedang Diproses'),
-              content: const Text(
-                'Pesanan Anda sedang dimasak di dapur. Anda tetap bisa kembali ke menu utama, stok sudah otomatis berkurang.',
-              ),
-              actions: [
-                TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Tetap Di Sini')),
-                ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Kembali ke Menu')),
-              ],
-            ),
-          );
-          return shouldLeave ?? false;
-        }
-        return true;
-      },
+      onWillPop: () async => true,
       child: Scaffold(
         backgroundColor: isReady ? const Color(0xFFF1F8E9) : const Color(0xFFF9FBFD),
         appBar: AppBar(
           title: Text(isReady ? 'Pesanan Siap Dihidangkan' : 'Status Pesanan Makanan'),
           backgroundColor: isReady ? Colors.green.shade700 : AppTheme.primaryColor,
           elevation: 0,
-          automaticallyImplyLeading: isReady,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            tooltip: 'Kembali Memilih Menu',
+            onPressed: () => Navigator.pop(context, true),
+          ),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.receipt_long),
+              tooltip: 'Riwayat Pesanan',
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const OrderHistoryScreen()),
+                );
+              },
+            ),
+          ],
         ),
         body: SafeArea(
           child: SingleChildScrollView(
@@ -310,6 +308,52 @@ class _OrderProcessScreenState extends State<OrderProcessScreen> with SingleTick
                     icon: const Icon(Icons.flash_on, size: 18),
                     label: const Text('⚡ Percepat Memasak (Simulasi Uji Level)'),
                     onPressed: _skipTimerForDemo,
+                  ),
+                  const SizedBox(height: 14),
+
+                  // Navigasi Aksi: Beli Menu Lain & Lihat Riwayat Pesanan
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppTheme.primaryColor,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            elevation: 1,
+                          ),
+                          icon: const Icon(Icons.add_shopping_cart, size: 18, color: Colors.white),
+                          label: const Text(
+                            'Beli Menu Lain',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+                          ),
+                          onPressed: () => Navigator.pop(context, true),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.indigo,
+                            side: const BorderSide(color: Colors.indigo, width: 1.5),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                          icon: const Icon(Icons.receipt_long, size: 18, color: Colors.indigo),
+                          label: const Text(
+                            'Riwayat Pesanan',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.indigo),
+                          ),
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => const OrderHistoryScreen()),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
                   ),
                 ],
 
