@@ -12,6 +12,7 @@ class OrderModel {
   final String status;
   final int estimatedMinutes;
   final String createdAt;
+  final int? serverRemainingSeconds;
 
   OrderModel({
     required this.id,
@@ -27,6 +28,7 @@ class OrderModel {
     required this.status,
     required this.estimatedMinutes,
     required this.createdAt,
+    this.serverRemainingSeconds,
   });
 
   factory OrderModel.fromJson(Map<String, dynamic> json) {
@@ -44,6 +46,9 @@ class OrderModel {
       status: json['status'] ?? 'Sedang Dimasak',
       estimatedMinutes: json['estimated_minutes'] is int ? json['estimated_minutes'] : 3,
       createdAt: json['created_at'] ?? '',
+      serverRemainingSeconds: json['remaining_seconds'] is int
+          ? json['remaining_seconds']
+          : int.tryParse(json['remaining_seconds']?.toString() ?? ''),
     );
   }
 
@@ -70,7 +75,11 @@ class OrderModel {
   int get remainingSeconds {
     final now = DateTime.now();
     final diff = readyAtDateTime.difference(now).inSeconds;
-    return diff > 0 ? diff : 0;
+    if (diff > 0) return diff;
+    if (serverRemainingSeconds != null && serverRemainingSeconds! > 0) {
+      return serverRemainingSeconds!;
+    }
+    return 0;
   }
 
   // Apakah waktu memasak sudah selesai?
@@ -84,9 +93,15 @@ class OrderModel {
     return '$mins:$s';
   }
 
+  // Apakah sedang dalam proses masak?
+  bool get isCooking => status.toLowerCase().contains('sedang dimasak') || status.toLowerCase().contains('dimasak');
+
   // Status dinamis otomatis
   String get dynamicStatus {
     if (status.toLowerCase().contains('selesai')) return 'Selesai';
+    if (status.toLowerCase().contains('siap')) return 'Siap Dihidangkan';
+    // Jika dari database berstatus 'Sedang Dimasak', pertahankan tetap 'Sedang Dimasak'
+    if (isCooking) return 'Sedang Dimasak';
     if (isCookingTimeFinished) return 'Siap Dihidangkan';
     return status;
   }

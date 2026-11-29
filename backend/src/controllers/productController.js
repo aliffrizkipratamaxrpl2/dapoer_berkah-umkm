@@ -392,12 +392,6 @@ const buyProduct = async (req, res) => {
  */
 const getOrders = async (req, res) => {
   try {
-    // Auto-cleanup: hapus pesanan yang sudah lebih dari 30 menit melewati waktu memasak
-    // Rumus: created_at + estimated_minutes + 30 menit < NOW()
-    await db.query(
-      `DELETE FROM orders WHERE DATE_ADD(created_at, INTERVAL (estimated_minutes + 30) MINUTE) < NOW()`
-    ).catch(() => {});
-
     let query = `SELECT * FROM orders`;
     const params = [];
 
@@ -413,7 +407,22 @@ const getOrders = async (req, res) => {
       throw err;
     });
 
-    return successResponse(res, 200, 'Daftar riwayat pesanan berhasil diambil.', orders);
+    const enrichedOrders = orders.map((order) => {
+      const estMinutes = order.estimated_minutes || 3;
+      let remainingSeconds = 0;
+      if (order.created_at) {
+        const createdMs = new Date(order.created_at).getTime();
+        const readyMs = createdMs + (estMinutes * 60 * 1000);
+        const diffSeconds = Math.round((readyMs - Date.now()) / 1000);
+        remainingSeconds = diffSeconds > 0 ? diffSeconds : 0;
+      }
+      return {
+        ...order,
+        remaining_seconds: remainingSeconds,
+      };
+    });
+
+    return successResponse(res, 200, 'Daftar riwayat pesanan berhasil diambil.', enrichedOrders);
   } catch (error) {
     console.error('Get Orders Error:', error);
     return errorResponse(res, 500, 'Gagal mengambil riwayat pesanan.', error.message);

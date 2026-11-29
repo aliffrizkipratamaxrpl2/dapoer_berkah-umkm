@@ -80,6 +80,12 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
 
   List<OrderModel> get _filteredOrders {
     if (_selectedFilter == 'Semua') return _orders;
+    if (_selectedFilter == 'Sedang Dimasak') {
+      return _orders.where((o) => o.isCooking || o.status.toLowerCase().contains('dimasak')).toList();
+    }
+    if (_selectedFilter == 'Siap Dihidangkan') {
+      return _orders.where((o) => o.status.toLowerCase().contains('siap') || (!o.isCooking && o.dynamicStatus.toLowerCase().contains('siap'))).toList();
+    }
     return _orders.where((o) {
       final s = o.dynamicStatus.toLowerCase();
       return s.contains(_selectedFilter.toLowerCase());
@@ -313,9 +319,9 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   }
 
   Widget _buildOrderCard(OrderModel order) {
-    final status = order.dynamicStatus;
-    final isCooking = status == 'Sedang Dimasak';
-    final isReady = status == 'Siap Dihidangkan';
+    final isCooking = order.isCooking;
+    final isReady = order.status.toLowerCase().contains('siap') || (!isCooking && order.dynamicStatus == 'Siap Dihidangkan');
+    final status = isCooking ? 'Sedang Dimasak' : (isReady ? 'Siap Dihidangkan' : order.dynamicStatus);
 
     Color statusBgColor = Colors.blue.shade50;
     Color statusTextColor = Colors.blue.shade800;
@@ -435,7 +441,9 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                                   style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.brown),
                                 ),
                                 Text(
-                                  '⏱️ Sisa Waktu: ${order.formattedRemainingTime} Menit Lagi',
+                                  order.remainingSeconds > 0
+                                      ? '⏱️ Sisa Waktu: ${order.formattedRemainingTime} Menit Lagi'
+                                      : '⏱️ Durasi Memasak: ${order.estimatedMinutes} Menit (Hampir Selesai)',
                                   style: const TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.bold,

@@ -45,14 +45,16 @@ class _OrderProcessScreenState extends State<OrderProcessScreen> with SingleTick
   void initState() {
     super.initState();
 
-    // Sinkronkan timer dengan waktu di database
-    final createdAt = widget.orderCreatedAt ?? DateTime.now();
-    final readyAt = createdAt.add(const Duration(minutes: 3));
-    final diff = readyAt.difference(DateTime.now()).inSeconds;
-    _remainingSeconds = diff > 0 ? diff : 0;
-    if (_remainingSeconds <= 0) {
-      _phase = OrderStatusPhase.readyToServe;
+    // Sinkronkan timer dengan waktu di database secara aman
+    int initialRemaining = 180;
+    if (widget.orderCreatedAt != null) {
+      final readyAt = widget.orderCreatedAt!.add(const Duration(minutes: 3));
+      final diff = readyAt.difference(DateTime.now()).inSeconds;
+      if (diff > 0 && diff <= 180) {
+        initialRemaining = diff;
+      }
     }
+    _remainingSeconds = initialRemaining;
 
     _pulseController = AnimationController(
       vsync: this,

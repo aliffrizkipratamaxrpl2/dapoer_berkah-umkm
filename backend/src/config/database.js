@@ -13,6 +13,7 @@ if (process.env.DATABASE_URL) {
     waitForConnections: true,
     connectionLimit: 10,
     queueLimit: 0,
+    timezone: 'Z',
   };
 } else {
   // Deteksi otomatis jika menggunakan cloud host (seperti Aiven Cloud) atau flag DB_SSL=true
@@ -29,6 +30,7 @@ if (process.env.DATABASE_URL) {
     waitForConnections: true,
     connectionLimit: 10,
     queueLimit: 0,
+    timezone: 'Z',
     ...(isCloudHost ? { ssl: { rejectUnauthorized: false } } : {}),
   };
 }
