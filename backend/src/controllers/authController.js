@@ -1,10 +1,24 @@
+/**
+ * @file authController.js
+ * @description Controller penanganan logika autentikasi pengguna (Registrasi akun, Login, dan Profil).
+ * Menggunakan enkripsi kata sandi via bcryptjs dan token otorisasi stateless via JSON Web Token (JWT).
+ */
+
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const db = require('../config/database');
 const { successResponse, errorResponse } = require('../utils/response');
 
 /**
- * Controller: Registrasi Pengguna Baru
+ * Mendaftarkan akun pengguna baru ke dalam database.
+ * Melakukan validasi input, pencegahan duplikasi email, hashing kata sandi dengan bcrypt,
+ * serta menghasilkan JWT token secara instan agar pengguna dapat langsung login.
+ *
+ * @async
+ * @function register
+ * @param {import('express').Request} req - Objek Request Express berisi `name`, `email`, `password`, dan `role` (admin/kasir/pelanggan) di req.body.
+ * @param {import('express').Response} res - Objek Response Express.
+ * @returns {Promise<import('express').Response>} Response 201 dengan data profil dan token JWT jika berhasil, atau 400/500 jika gagal.
  */
 const register = async (req, res) => {
   try {
@@ -66,7 +80,14 @@ const register = async (req, res) => {
 };
 
 /**
- * Controller: Login Pengguna
+ * Memvalidasi kredensial pengguna (email & password) untuk masuk ke dalam sistem operasional.
+ * Jika kredensial cocok, mengembalikan token JWT bertanda tangan serta informasi peran (role) pengguna.
+ *
+ * @async
+ * @function login
+ * @param {import('express').Request} req - Objek Request Express berisi `email` dan `password` pada req.body.
+ * @param {import('express').Response} res - Objek Response Express.
+ * @returns {Promise<import('express').Response>} Response 200 dengan token JWT dan profil user jika cocok, atau 401 jika salah.
  */
 const login = async (req, res) => {
   try {
@@ -113,7 +134,13 @@ const login = async (req, res) => {
 };
 
 /**
- * Controller: Get Profile Pengguna Saat Ini
+ * Mengambil informasi data profil pengguna yang sedang aktif (terotentikasi) berdasarkan ID dari JWT.
+ *
+ * @async
+ * @function getProfile
+ * @param {import('express').Request} req - Objek Request Express (berisi `req.user` dari authMiddleware).
+ * @param {import('express').Response} res - Objek Response Express.
+ * @returns {Promise<import('express').Response>} Response 200 berisi data profil pengguna (id, name, email, role, created_at).
  */
 const getProfile = async (req, res) => {
   try {
@@ -138,4 +165,3 @@ module.exports = {
   login,
   getProfile,
 };
-

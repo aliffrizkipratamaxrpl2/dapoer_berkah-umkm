@@ -1,10 +1,23 @@
+/**
+ * @file productController.js
+ * @description Controller penanganan manajemen Produk Kuliner & Transaksi Pesanan (Orders).
+ * Meliputi katalog produk (filter/search), detail produk, CRUD produk & upload gambar (khusus Admin),
+ * transaksi pembelian langsung dengan pengurangan stok otomatis, serta pengelolaan antrean memasak (kitchen queue).
+ */
+
 const path = require('path');
 const fs = require('fs');
 const db = require('../config/database');
 const { successResponse, errorResponse } = require('../utils/response');
 
 /**
- * Helper untuk memformat objek produk dengan URL gambar lengkap
+ * Memformat objek produk dari database agar memiliki tipe data angka murni (float/int)
+ * serta menambahkan URL absolut berkas gambar (`image_full_url`) untuk kemudahan konsumsi frontend.
+ *
+ * @function formatProduct
+ * @param {object} product - Data mentah produk dari baris database.
+ * @param {import('express').Request} [req] - Objek Request Express untuk mendeteksi host/protokol dinamis.
+ * @returns {object} Objek produk terstandarisasi dengan `price`, `stock`, dan `image_full_url`.
  */
 const formatProduct = (product, req) => {
   const host = req ? `${req.protocol}://${req.get('host')}` : (process.env.BASE_URL || 'http://localhost:5000');
@@ -17,7 +30,13 @@ const formatProduct = (product, req) => {
 };
 
 /**
- * Controller: Mengambil semua produk (Filter Kategori & Pencarian)
+ * Mengambil daftar seluruh produk yang tersedia di katalog, dengan dukungan filter kategori dan pencarian nama/deskripsi.
+ *
+ * @async
+ * @function getAllProducts
+ * @param {import('express').Request} req - Objek Request Express (query params: `category_id`, `search`).
+ * @param {import('express').Response} res - Objek Response Express.
+ * @returns {Promise<import('express').Response>} Response 200 dengan array produk terformat.
  */
 const getAllProducts = async (req, res) => {
   try {
@@ -54,7 +73,13 @@ const getAllProducts = async (req, res) => {
 };
 
 /**
- * Controller: Mengambil detail satu produk berdasarkan ID
+ * Mengambil data detail satu produk berdasarkan ID primer beserta nama kategorinya.
+ *
+ * @async
+ * @function getProductById
+ * @param {import('express').Request} req - Objek Request Express dengan `req.params.id`.
+ * @param {import('express').Response} res - Objek Response Express.
+ * @returns {Promise<import('express').Response>} Response 200 dengan objek produk, atau 404 jika tidak ditemukan.
  */
 const getProductById = async (req, res) => {
   try {
@@ -80,7 +105,14 @@ const getProductById = async (req, res) => {
 };
 
 /**
- * Controller: Menambah produk baru dengan upload gambar (Khusus Role Admin)
+ * Menambahkan produk kuliner baru ke dalam database beserta berkas gambar yang diunggah.
+ * Khusus diakses oleh role Admin.
+ *
+ * @async
+ * @function createProduct
+ * @param {import('express').Request} req - Objek Request Express (`req.body` berisi category_id, name, description, price, stock, dan `req.file` dari Multer).
+ * @param {import('express').Response} res - Objek Response Express.
+ * @returns {Promise<import('express').Response>} Response 201 dengan produk baru terbuat.
  */
 const createProduct = async (req, res) => {
   try {
@@ -88,7 +120,7 @@ const createProduct = async (req, res) => {
 
     // Validasi input wajib
     if (!category_id || !name || price === undefined) {
-      // Jika ada file yang terlanjur terupload saat validasi gagal, hapus file
+      // Hapus berkas yang terlanjur terupload jika validasi input gagal
       if (req.file) {
         fs.unlinkSync(req.file.path);
       }
@@ -141,7 +173,14 @@ const createProduct = async (req, res) => {
 };
 
 /**
- * Controller: Memperbarui produk & opsi update gambar (Khusus Role Admin)
+ * Memperbarui informasi produk dan/atau mengganti foto gambar produk lama dengan yang baru.
+ * Khusus diakses oleh role Admin.
+ *
+ * @async
+ * @function updateProduct
+ * @param {import('express').Request} req - Objek Request Express (`req.params.id` dan data perubahan pada `req.body` serta opsional `req.file`).
+ * @param {import('express').Response} res - Objek Response Express.
+ * @returns {Promise<import('express').Response>} Response 200 dengan data produk terkini.
  */
 const updateProduct = async (req, res) => {
   try {
@@ -219,7 +258,14 @@ const updateProduct = async (req, res) => {
 };
 
 /**
- * Controller: Menghapus produk dan file gambarnya (Khusus Role Admin)
+ * Menghapus data produk dari database beserta berkas gambar fisiknya di server.
+ * Khusus diakses oleh role Admin.
+ *
+ * @async
+ * @function deleteProduct
+ * @param {import('express').Request} req - Objek Request Express dengan `req.params.id`.
+ * @param {import('express').Response} res - Objek Response Express.
+ * @returns {Promise<import('express').Response>} Response 200 yang mengonfirmasi penghapusan produk.
  */
 const deleteProduct = async (req, res) => {
   try {
@@ -250,8 +296,18 @@ const deleteProduct = async (req, res) => {
 };
 
 /**
- * Controller: Pembelian Produk (Otomatis Mengurangi Stok & Catat Transaksi Pembayaran)
- * Dapat diakses oleh Pelanggan, Kasir, atau Admin
+ * Memproses transaksi pembelian menu makanan oleh Pelanggan, Kasir, atau Admin.
+ * Alur Kerja:
+ * 1. Mengecek ketersediaan stok produk di database.
+ * 2. Mengurangi stok produk secara realtime (stok = stok - kuantitas).
+ * 3. Menerbitkan nomor nota pesanan unik (contoh: DB-123456).
+ * 4. Mencatat antrean memasak ke tabel `orders` dengan status awal 'Sedang Dimasak' dan estimasi 3 menit.
+ *
+ * @async
+ * @function buyProduct
+ * @param {import('express').Request} req - Objek Request Express (`req.params.id`, `quantity`, `payment_method`, `notes`).
+ * @param {import('express').Response} res - Objek Response Express.
+ * @returns {Promise<import('express').Response>} Response 200 dengan struk transaksi dan sisa stok terkini.
  */
 const buyProduct = async (req, res) => {
   try {
@@ -388,7 +444,15 @@ const buyProduct = async (req, res) => {
 };
 
 /**
- * Controller: Mengambil daftar riwayat pesanan (Orders)
+ * Mengambil daftar riwayat seluruh pesanan (Kitchen Order Queue) yang ada di sistem.
+ * Mendukung filter khusus pesanan milik pelanggan sendiri (`?my_orders=true`).
+ * Setiap data pesanan diperkaya dengan `remaining_seconds` yang dihitung secara presisi di server.
+ *
+ * @async
+ * @function getOrders
+ * @param {import('express').Request} req - Objek Request Express (query parameter: `my_orders`).
+ * @param {import('express').Response} res - Objek Response Express.
+ * @returns {Promise<import('express').Response>} Response 200 dengan daftar pesanan terkini beserta sisa detik memasak.
  */
 const getOrders = async (req, res) => {
   try {
@@ -430,7 +494,14 @@ const getOrders = async (req, res) => {
 };
 
 /**
- * Controller: Mengubah status pesanan (Sedang Dimasak / Siap Dihidangkan / Selesai)
+ * Memperbarui status pesanan pada antrean dapur ('Sedang Dimasak' -> 'Siap Dihidangkan' -> 'Selesai').
+ * Mendukung pencarian pesanan menggunakan ID numerik tabel maupun `order_number` unik (misal: 'DB-123456').
+ *
+ * @async
+ * @function updateOrderStatus
+ * @param {import('express').Request} req - Objek Request Express (`req.params.id` dan `status` baru pada `req.body`).
+ * @param {import('express').Response} res - Objek Response Express.
+ * @returns {Promise<import('express').Response>} Response 200 yang mengonfirmasi perubahan status pesanan.
  */
 const updateOrderStatus = async (req, res) => {
   try {
@@ -453,7 +524,14 @@ const updateOrderStatus = async (req, res) => {
 };
 
 /**
- * Controller: Menghapus / Menyelesaikan pesanan sehingga otomatis hilang dari riwayat
+ * Menghapus pesanan dari daftar antrean riwayat pesanan setelah pesanan selesai dinikmati pelanggan.
+ * Memastikan antrean dapur tetap bersih dan hanya menampilkan pesanan yang aktif.
+ *
+ * @async
+ * @function deleteOrder
+ * @param {import('express').Request} req - Objek Request Express (`req.params.id` atau `order_number`).
+ * @param {import('express').Response} res - Objek Response Express.
+ * @returns {Promise<import('express').Response>} Response 200 yang mengonfirmasi penghapusan pesanan.
  */
 const deleteOrder = async (req, res) => {
   try {
@@ -482,4 +560,3 @@ module.exports = {
   updateOrderStatus,
   deleteOrder,
 };
-

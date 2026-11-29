@@ -2,18 +2,32 @@ import 'package:flutter/material.dart';
 import '../models/user_model.dart';
 import '../services/api_service.dart';
 
+/// State Management Autentikasi Pengguna menggunakan Provider (ChangeNotifier).
+///
+/// Mengelola siklus hidup sesi pengguna (Session State): pengecekan token tersimpan saat aplikasi dibuka,
+/// proses login, registrasi akun, penyimpanan status user aktif, serta pembersihan sesi saat logout.
 class AuthProvider with ChangeNotifier {
   UserModel? _user;
   bool _isLoading = false;
   String? _errorMessage;
 
+  /// Data profil pengguna yang sedang login (null jika belum login).
   UserModel? get user => _user;
+
+  /// Indikator status proses asynchronous sedang berjalan (loading).
   bool get isLoading => _isLoading;
+
+  /// Pesan error terakhir jika proses autentikasi gagal.
   String? get errorMessage => _errorMessage;
+
+  /// Menandakan apakah pengguna sudah berhasil login dan memiliki sesi aktif.
   bool get isAuthenticated => _user != null;
+
+  /// Menandakan apakah pengguna yang sedang login memiliki hak akses Administrator.
   bool get isAdmin => _user?.isAdmin ?? false;
 
-  // Inisialisasi status autentikasi dari token tersimpan
+  /// Menginisialisasi dan memeriksa keabsahan token JWT yang tersimpan di perangkat lokal.
+  /// Dipanggil saat aplikasi pertama kali dijalankan (Splash Screen).
   Future<bool> checkAuthStatus() async {
     final token = await ApiService.getToken();
     if (token == null || token.isEmpty) {
@@ -40,7 +54,7 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
-  // Login
+  /// Menjalankan proses login dengan [email] dan [password], menyimpan token, dan mengaktifkan sesi user.
   Future<bool> login(String email, String password) async {
     _isLoading = true;
     _errorMessage = null;
@@ -60,7 +74,7 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
-  // Register
+  /// Menjalankan pendaftaran akun baru dengan nama, email, password, dan pilihan role.
   Future<bool> register({
     required String name,
     required String email,
@@ -90,7 +104,7 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
-  // Logout
+  /// Mengakhiri sesi pengguna: menghapus token JWT dari penyimpanan lokal dan mengosongkan state user.
   Future<void> logout() async {
     await ApiService.removeToken();
     _user = null;
@@ -98,4 +112,3 @@ class AuthProvider with ChangeNotifier {
     notifyListeners();
   }
 }
-

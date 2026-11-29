@@ -1,15 +1,32 @@
 import 'package:flutter/material.dart';
 
+/// Konfigurasi Palet Warna dan Desain Tema Visual Aplikasi Dapoer Berkah UMKM.
+///
+/// Menggunakan nuansa warna oranye hangat (Warm Amber/Culinary Orange) yang khas untuk
+/// industri makanan & minuman (F&B), dipadukan dengan aksen hijau segar (Forest Green)
+/// untuk menandakan transaksi sukses dan status siap saji.
 class AppTheme {
-  static const Color primaryColor = Color(0xFFE65100); // Warm Amber / Orange (F&B / Kuliner)
+  /// Warna utama aplikasi (Oranye Hangat Dapoer Berkah).
+  static const Color primaryColor = Color(0xFFE65100);
   static const Color primaryLight = Color(0xFFFFB74D);
   static const Color primaryDark = Color(0xFFBF360C);
-  static const Color secondaryColor = Color(0xFF2E7D32); // Forest Green
+
+  /// Warna sekunder untuk indikator sukses / uang / siap hidang (Hijau Segar).
+  static const Color secondaryColor = Color(0xFF2E7D32);
+
+  /// Warna latar belakang halaman.
   static const Color backgroundColor = Color(0xFFF9F9FB);
+
+  /// Warna latar belakang kartu konten.
   static const Color cardColor = Colors.white;
+
+  /// Warna teks utama gelap.
   static const Color textDark = Color(0xFF263238);
+
+  /// Warna teks pudar/keterangan sekunder.
   static const Color textMuted = Color(0xFF78909C);
 
+  /// Menghasilkan konfigurasi ThemeData Material 3 yang konsisten di seluruh antarmuka aplikasi.
   static ThemeData get lightTheme {
     return ThemeData(
       useMaterial3: true,

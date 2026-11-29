@@ -5,12 +5,27 @@ import '../../models/product_model.dart';
 import '../../services/api_service.dart';
 import 'order_history_screen.dart';
 
+/// Tahapan fase status alur pemrosesan pesanan makanan.
 enum OrderStatusPhase {
+  /// Fase 1: Pembayaran telah berhasil dikonfirmasi dan stok berkurang.
   paymentConfirmed,
+
+  /// Fase 2: Pesanan sedang dalam antrean dan dimasak oleh koki di dapur.
   cooking,
+
+  /// Fase 3: Hidangan telah selesai dimasak dan siap disajikan ke meja pelanggan.
   readyToServe,
 }
 
+/// Layar Status Pemrosesan Pesanan Makanan (Order Process Screen).
+///
+/// Menyajikan visualisasi interaktif pengalaman pelanggan setelah melakukan pembayaran:
+/// - Nomor nota pesanan unik dan metode transaksi pembayaran.
+/// - Animasi memasak dan jam hitung mundur estimasi waktu memasak (*countdown timer*).
+/// - Tombol percepat memasak (*Fast Simulation*) untuk kebutuhan demonstrasi pengujian uji level.
+/// - Tombol kembali untuk membeli menu lainnya selagi pesanan tetap diproses di dapur.
+/// - Tombol pintas untuk memantau status pesanan pada layar [OrderHistoryScreen].
+/// - Stepper visual alur 3 langkah: Pembayaran -> Memasak -> Siap Hidang.
 class OrderProcessScreen extends StatefulWidget {
   final ProductModel product;
   final int quantity;

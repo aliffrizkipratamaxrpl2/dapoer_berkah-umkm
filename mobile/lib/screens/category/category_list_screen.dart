@@ -6,6 +6,11 @@ import '../../config/theme.dart';
 import '../../models/category_model.dart';
 import 'category_form_screen.dart';
 
+/// Layar Manajemen Daftar Kategori Produk Kuliner.
+///
+/// Menampilkan seluruh kategori beserta jumlah total produk terkait.
+/// Menyediakan fitur pencarian, penambahan kategori baru (FAB khusus Admin),
+/// serta aksi edit dan hapus kategori.
 class CategoryListScreen extends StatefulWidget {
   const CategoryListScreen({super.key});
 
@@ -30,6 +35,7 @@ class _CategoryListScreenState extends State<CategoryListScreen> {
     super.dispose();
   }
 
+  /// Menampilkan dialog konfirmasi penghapusan kategori produk.
   void _confirmDelete(BuildContext context, CategoryModel category) {
     showDialog(
       context: context,

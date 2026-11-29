@@ -11,6 +11,13 @@ import '../product/product_form_screen.dart';
 import '../product/product_detail_screen.dart';
 import '../order/order_history_screen.dart';
 
+/// Halaman Beranda Utama (Dashboard) Sistem Operasional UMKM Dapoer Berkah.
+///
+/// Menyajikan ringkasan operasional:
+/// - Header profil pengguna dan peran (Admin, Kasir, Pelanggan).
+/// - Kartu statistik ringkasan produk dan kategori.
+/// - Menu navigasi cepat: Kelola Produk, Kelola Kategori, Riwayat Pesanan Antrean Dapur.
+/// - Katalog menu kuliner terpopuler dengan filter kategori langsung.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -27,6 +34,7 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  /// Memuat data kategori dan produk secara bersamaan saat dashboard terbuka.
   Future<void> _loadData() async {
     final catProvider = Provider.of<CategoryProvider>(context, listen: false);
     final prodProvider = Provider.of<ProductProvider>(context, listen: false);
@@ -36,6 +44,7 @@ class _HomeScreenState extends State<HomeScreen> {
     ]);
   }
 
+  /// Menampilkan dialog konfirmasi sebelum keluar (logout) dari aplikasi.
   void _showLogoutDialog() {
     showDialog(
       context: context,

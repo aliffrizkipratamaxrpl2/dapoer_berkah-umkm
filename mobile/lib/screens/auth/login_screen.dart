@@ -6,6 +6,12 @@ import '../../config/api_config.dart';
 import '../home/home_screen.dart';
 import 'register_screen.dart';
 
+/// Layar Masuk / Login Pengguna sistem UMKM Dapoer Berkah.
+///
+/// Menyediakan fitur:
+/// 1. Form input email dan password dengan validasi data.
+/// 2. Tombol "Akun Uji Coba Cepat" (Admin, Kasir, Pelanggan) untuk kemudahan demonstrasi saat uji level.
+/// 3. Pengecekan status koneksi live ke backend server.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -27,6 +33,7 @@ class _LoginScreenState extends State<LoginScreen> {
     _checkBackendStatus();
   }
 
+  /// Menguji konektivitas status backend secara berkala saat layar dibuka.
   Future<void> _checkBackendStatus() async {
     setState(() => _isCheckingBackend = true);
     final connected = await ApiConfig.pingBackend();
@@ -44,6 +51,7 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  /// Mengisi form email & password secara otomatis (Shortcut Cepat Uji Level).
   void _fillCredentials(String email, String password) {
     _emailController.text = email;
     _passwordController.text = password;

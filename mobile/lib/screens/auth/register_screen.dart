@@ -4,6 +4,10 @@ import '../../providers/auth_provider.dart';
 import '../../config/theme.dart';
 import '../home/home_screen.dart';
 
+/// Layar Registrasi / Pendaftaran Akun Pengguna Baru.
+///
+/// Memungkinkan pembuatan akun dengan pilihan peran (role): Kasir atau Pelanggan,
+/// memvalidasi nama, email, dan minimal 6 karakter password.
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
@@ -27,6 +31,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
+  /// Menjalankan validasi form dan memanggil `AuthProvider.register`.
   Future<void> _handleRegister() async {
     if (!_formKey.currentState!.validate()) return;
 

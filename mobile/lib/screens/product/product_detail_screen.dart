@@ -8,7 +8,19 @@ import '../../services/api_service.dart';
 import 'product_form_screen.dart';
 import '../order/order_process_screen.dart';
 
+/// Layar Rincian Produk Kuliner (Product Detail Screen).
+///
+/// Fitur utama:
+/// - Menampilkan foto produk layar penuh, nama menu, kategori, harga, sisa stok, dan deskripsi resep.
+/// - Fitur Pembelian Langsung (*Direct Buy Bottom Sheet*):
+///   - Pengaturan jumlah porsi pesanan (+ / -).
+///   - Perhitungan total bayar otomatis (Kuantitas * Harga).
+///   - Pilihan metode transaksi pembayaran: Tunai, QRIS Dinamis, Transfer Bank, Kartu Debit.
+///   - Pengurangan stok realtime di database server.
+///   - Penerbitan nomor nota pesanan dan pengalihan ke layar proses memasak ([OrderProcessScreen]).
+/// - Aksi Edit & Hapus produk (khusus role Admin).
 class ProductDetailScreen extends StatefulWidget {
+  /// ID produk yang akan dimuat rinciannya dari backend.
   final int productId;
 
   const ProductDetailScreen({super.key, required this.productId});

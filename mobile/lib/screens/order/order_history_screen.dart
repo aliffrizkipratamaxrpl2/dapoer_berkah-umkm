@@ -4,6 +4,15 @@ import '../../config/theme.dart';
 import '../../models/order_model.dart';
 import '../../services/api_service.dart';
 
+/// Layar Riwayat Pesanan & Antrean Dapur (Kitchen Order History Screen).
+///
+/// Fitur utama:
+/// - Filter tab status: "Semua", "Sedang Dimasak", "Siap Dihidangkan".
+/// - Ticker realtime per detik yang memicu pembaruan hitung mundur menit & detik secara langsung.
+/// - Kotak sisa waktu memasak interaktif (`⏱️ Sisa Waktu: MM:SS Menit Lagi`) dengan progress bar.
+/// - Tombol demo cepat selesai masak (`⚡ Selesai Masak`) untuk uji level.
+/// - Tombol penyelesaian pesanan (`✓ Selesai Dihidangkan`) yang otomatis menghapus pesanan dari antrean riwayat.
+/// - Modal struk / bukti pesanan digital yang menampilkan rincian menu, harga satuan, dan metode pembayaran.
 class OrderHistoryScreen extends StatefulWidget {
   const OrderHistoryScreen({super.key});
 
@@ -36,6 +45,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     super.dispose();
   }
 
+  /// Mengambil daftar antrean pesanan dari endpoint backend `GET /api/products/orders/list`.
   Future<void> _fetchOrders() async {
     setState(() {
       _isLoading = true;

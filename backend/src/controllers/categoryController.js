@@ -1,8 +1,22 @@
+/**
+ * @file categoryController.js
+ * @description Controller penanganan manajemen data Kategori Produk (CRUD).
+ * Menyediakan fungsi untuk melihat seluruh kategori beserta agregasi total produk terkait,
+ * melihat detail satu kategori, serta menambah, memperbarui, dan menghapus kategori (khusus Admin).
+ */
+
 const db = require('../config/database');
 const { successResponse, errorResponse } = require('../utils/response');
 
 /**
- * Controller: Mengambil semua kategori (termasuk jumlah produk terkait)
+ * Mengambil daftar seluruh kategori produk yang ada di sistem, termasuk fitur pencarian nama/deskripsi
+ * dan perhitungan agregasi (COUNT) jumlah produk yang terhubung ke masing-masing kategori.
+ *
+ * @async
+ * @function getAllCategories
+ * @param {import('express').Request} req - Objek Request Express (mendukung query string `?search=...`).
+ * @param {import('express').Response} res - Objek Response Express.
+ * @returns {Promise<import('express').Response>} Response 200 dengan array data kategori.
  */
 const getAllCategories = async (req, res) => {
   try {
@@ -31,7 +45,13 @@ const getAllCategories = async (req, res) => {
 };
 
 /**
- * Controller: Mengambil detail satu kategori berdasarkan ID
+ * Mengambil detail satu kategori produk berdasarkan ID kunci utama (primary key).
+ *
+ * @async
+ * @function getCategoryById
+ * @param {import('express').Request} req - Objek Request Express dengan parameter rute `req.params.id`.
+ * @param {import('express').Response} res - Objek Response Express.
+ * @returns {Promise<import('express').Response>} Response 200 dengan objek kategori, atau 404 jika tidak ditemukan.
  */
 const getCategoryById = async (req, res) => {
   try {
@@ -50,7 +70,14 @@ const getCategoryById = async (req, res) => {
 };
 
 /**
- * Controller: Menambah kategori baru (Khusus Role Admin)
+ * Menambahkan data kategori baru ke dalam database.
+ * Khusus role Admin untuk mengorganisasi kelompok menu kuliner (Makanan, Minuman, Camilan, Paket Hemat, dll).
+ *
+ * @async
+ * @function createCategory
+ * @param {import('express').Request} req - Objek Request Express berisi `name` dan `description` di req.body.
+ * @param {import('express').Response} res - Objek Response Express.
+ * @returns {Promise<import('express').Response>} Response 201 dengan data kategori yang baru dibuat.
  */
 const createCategory = async (req, res) => {
   try {
@@ -79,7 +106,14 @@ const createCategory = async (req, res) => {
 };
 
 /**
- * Controller: Memperbarui kategori (Khusus Role Admin)
+ * Memperbarui nama atau deskripsi kategori yang sudah ada berdasarkan ID.
+ * Khusus role Admin.
+ *
+ * @async
+ * @function updateCategory
+ * @param {import('express').Request} req - Objek Request Express dengan `req.params.id` dan data pembaruan di req.body.
+ * @param {import('express').Response} res - Objek Response Express.
+ * @returns {Promise<import('express').Response>} Response 200 dengan data kategori yang telah diperbarui.
  */
 const updateCategory = async (req, res) => {
   try {
@@ -109,7 +143,14 @@ const updateCategory = async (req, res) => {
 };
 
 /**
- * Controller: Menghapus kategori (Khusus Role Admin)
+ * Menghapus kategori produk dari database berdasarkan ID.
+ * Khusus role Admin.
+ *
+ * @async
+ * @function deleteCategory
+ * @param {import('express').Request} req - Objek Request Express dengan `req.params.id`.
+ * @param {import('express').Response} res - Objek Response Express.
+ * @returns {Promise<import('express').Response>} Response 200 yang mengonfirmasi penghapusan kategori.
  */
 const deleteCategory = async (req, res) => {
   try {
@@ -136,4 +177,3 @@ module.exports = {
   updateCategory,
   deleteCategory,
 };
-

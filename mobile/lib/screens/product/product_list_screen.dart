@@ -8,6 +8,13 @@ import '../../models/product_model.dart';
 import 'product_detail_screen.dart';
 import 'product_form_screen.dart';
 
+/// Layar Katalog Menu Kuliner (Product List Screen).
+///
+/// Menampilkan daftar seluruh menu makanan dan minuman yang tersedia di Dapoer Berkah:
+/// - Filter horizontal berdasarkan kategori menu.
+/// - Fitur pencarian menu berdasarkan nama atau deskripsi.
+/// - Tombol tambah produk (FAB) khusus role Admin.
+/// - Kartu menu dengan informasi foto, harga, status stok, dan navigasi ke detail produk.
 class ProductListScreen extends StatefulWidget {
   const ProductListScreen({super.key});
 

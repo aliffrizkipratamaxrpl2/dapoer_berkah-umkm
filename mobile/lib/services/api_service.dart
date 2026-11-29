@@ -7,6 +7,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../config/api_config.dart';
 import '../models/order_model.dart';
 
+/// Struktur pembungkus (wrapper) respon standar komunikasi HTTP REST API.
+///
+/// Menyimpan status keberhasilan [success], pesan deskriptif [message],
+/// serta payload data generik [data] bertipe [T].
 class ApiResponse<T> {
   final bool success;
   final String message;
@@ -19,7 +23,8 @@ class ApiResponse<T> {
   });
 }
 
-// Helper untuk mendeteksi content type gambar secara otomatis
+/// Mendeteksi MIME MediaType dari ekstensi nama berkas gambar secara dinamis
+/// untuk kebutuhan unggah form-data (PNG, WEBP, GIF, BMP, SVG, JPEG).
 MediaType _getImageContentType(String filename) {
   final ext = filename.split('.').last.toLowerCase();
   switch (ext) {
@@ -38,28 +43,34 @@ MediaType _getImageContentType(String filename) {
   }
 }
 
+/// Layanan komunikasi HTTP (API Service) untuk berinteraksi dengan server backend Express.js.
+///
+/// Menangani operasi autentikasi (Login/Register/Profil), pengelolaan token JWT di SharedPreferences,
+/// operasi CRUD Kategori dan Produk dengan multipart file upload, transaksi pembelian produk,
+/// serta pemantauan dan pengelolaan status antrean pesanan dapur.
 class ApiService {
   static const String _tokenKey = 'auth_token';
 
-  // Menyimpan token ke lokal storage
+  /// Menyimpan token JWT ke dalam penyimpanan lokal perangkat (SharedPreferences).
   static Future<void> saveToken(String token) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_tokenKey, token);
   }
 
-  // Mengambil token dari lokal storage
+  /// Mengambil token JWT yang tersimpan di penyimpanan lokal perangkat.
   static Future<String?> getToken() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_tokenKey);
   }
 
-  // Menghapus token saat logout
+  /// Menghapus token JWT dari penyimpanan lokal saat pengguna melakukan logout.
   static Future<void> removeToken() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_tokenKey);
   }
 
-  // Header standar dengan Bearer token
+  /// Membentuk HTTP Header standar, menyertakan `Content-Type: application/json`
+  /// dan otorisasi `Bearer <TOKEN>` jika token tersedia.
   static Future<Map<String, String>> _getHeaders({bool isJson = true}) async {
     final token = await getToken();
     final Map<String, String> headers = {
@@ -77,6 +88,9 @@ class ApiService {
   // ------------------------------------------------------------------------
   // AUTH SERVICES
   // ------------------------------------------------------------------------
+
+  /// Mengirim permintaan autentikasi login (email & password) ke backend server.
+  /// Melakukan uji coba koneksi otomatis ke kandidat URL hingga menemukan server yang aktif.
   static Future<ApiResponse<Map<String, dynamic>>> login(String email, String password) async {
     final urlsToTry = [
       ApiConfig.baseUrl,
@@ -114,6 +128,7 @@ class ApiService {
     return ApiResponse(success: false, message: 'Koneksi error: $lastError');
   }
 
+  /// Mendaftarkan akun pengguna baru ke sistem dengan parameter nama, email, password, dan role.
   static Future<ApiResponse<Map<String, dynamic>>> register({
     required String name,
     required String email,
@@ -158,6 +173,7 @@ class ApiService {
     return ApiResponse(success: false, message: 'Koneksi error: $lastError');
   }
 
+  /// Mengambil data profil pengguna yang sedang login berdasarkan token autentikasi.
   static Future<ApiResponse<Map<String, dynamic>>> getProfile() async {
     try {
       final headers = await _getHeaders();
@@ -175,6 +191,8 @@ class ApiService {
   // ------------------------------------------------------------------------
   // CATEGORIES SERVICES (CRUD)
   // ------------------------------------------------------------------------
+
+  /// Mengambil seluruh daftar kategori produk kuliner dari backend dengan opsi filter pencarian.
   static Future<ApiResponse<List<dynamic>>> getCategories({String? search}) async {
     try {
       final headers = await _getHeaders();
@@ -193,6 +211,7 @@ class ApiService {
     }
   }
 
+  /// Menambahkan kategori produk baru (khusus akun role Admin).
   static Future<ApiResponse<Map<String, dynamic>>> createCategory(String name, String? description) async {
     try {
       final headers = await _getHeaders();
@@ -211,6 +230,7 @@ class ApiService {
     }
   }
 
+  /// Memperbarui informasi nama atau deskripsi kategori yang ada (khusus role Admin).
   static Future<ApiResponse<Map<String, dynamic>>> updateCategory(int id, String name, String? description) async {
     try {
       final headers = await _getHeaders();
@@ -229,6 +249,7 @@ class ApiService {
     }
   }
 
+  /// Menghapus data kategori dari database berdasarkan ID (khusus role Admin).
   static Future<ApiResponse<void>> deleteCategory(int id) async {
     try {
       final headers = await _getHeaders();
@@ -249,6 +270,8 @@ class ApiService {
   // ------------------------------------------------------------------------
   // PRODUCTS SERVICES (CRUD + File Upload Bebas)
   // ------------------------------------------------------------------------
+
+  /// Mengambil daftar katalog produk dengan dukungan filter ID kategori dan kata kunci pencarian.
   static Future<ApiResponse<List<dynamic>>> getProducts({int? categoryId, String? search}) async {
     try {
       final headers = await _getHeaders();
@@ -272,6 +295,7 @@ class ApiService {
     }
   }
 
+  /// Mengambil detail satu produk kuliner berdasarkan ID uniknya.
   static Future<ApiResponse<Map<String, dynamic>>> getProductById(int id) async {
     try {
       final headers = await _getHeaders();
@@ -286,7 +310,7 @@ class ApiService {
     }
   }
 
-  // Upload Produk Baru (Multipart Form Data untuk gambar, bebas jenis gambar)
+  /// Menambahkan produk kuliner baru ke database menggunakan format multipart/form-data untuk mengunggah file foto produk.
   static Future<ApiResponse<Map<String, dynamic>>> createProduct({
     required int categoryId,
     required String name,
@@ -341,7 +365,7 @@ class ApiService {
     }
   }
 
-  // Update Produk (Bisa menyertakan gambar baru atau mempertahankan yang lama)
+  /// Memperbarui data produk dan/atau mengganti berkas gambar produk yang lama via multipart/form-data.
   static Future<ApiResponse<Map<String, dynamic>>> updateProduct({
     required int id,
     required int categoryId,
@@ -395,7 +419,7 @@ class ApiService {
     }
   }
 
-  // Hapus Produk
+  /// Menghapus produk dari database beserta berkas gambar yang tersimpan (khusus role Admin).
   static Future<ApiResponse<void>> deleteProduct(int id) async {
     try {
       final headers = await _getHeaders();
@@ -413,7 +437,8 @@ class ApiService {
     }
   }
 
-  // Beli Produk (Otomatis Mengurangi Stok di Database & Pilihan Metode Pembayaran)
+  /// Melakukan transaksi pembelian menu makanan.
+  /// Memotong stok barang secara realtime di database dan menerbitkan nomor pesanan baru.
   static Future<ApiResponse<Map<String, dynamic>>> buyProduct(
     int id,
     int quantity, {
@@ -449,6 +474,8 @@ class ApiService {
   // ------------------------------------------------------------------------
   // ORDERS / RIWAYAT PESANAN SERVICES
   // ------------------------------------------------------------------------
+
+  /// Mengambil daftar antrean pesanan makanan (Orders List) untuk ditampilkan pada riwayat pesanan.
   static Future<ApiResponse<List<OrderModel>>> getOrders() async {
     try {
       final headers = await _getHeaders();
@@ -469,6 +496,7 @@ class ApiService {
     }
   }
 
+  /// Mengubah status memasak pesanan ('Sedang Dimasak' -> 'Siap Dihidangkan' -> 'Selesai').
   static Future<ApiResponse<void>> updateOrderStatus(String orderIdOrNumber, String newStatus) async {
     try {
       final headers = await _getHeaders(isJson: true);
@@ -488,6 +516,7 @@ class ApiService {
     }
   }
 
+  /// Menghapus pesanan dari antrean riwayat pesanan setelah makanan selesai dihidangkan ke meja pelanggan.
   static Future<ApiResponse<void>> deleteOrder(String orderIdOrNumber) async {
     try {
       final headers = await _getHeaders(isJson: true);

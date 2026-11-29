@@ -7,7 +7,15 @@ import '../../providers/product_provider.dart';
 import '../../config/theme.dart';
 import '../../models/product_model.dart';
 
+/// Formulir Penambahan dan Pengubahan Data Produk Kuliner (Product Form Screen).
+///
+/// Fitur utama:
+/// - Pilihan kategori dari dropdown list data dinamis database.
+/// - Input nama produk, harga jual (Rupiah), jumlah stok awal, dan deskripsi.
+/// - Fitur unggah foto produk dari Galeri atau Kamera menggunakan [ImagePicker].
+/// - Mendukung pengunggahan berkas secara multipart/form-data ke backend Express.js.
 class ProductFormScreen extends StatefulWidget {
+  /// Objek produk yang akan diedit (null jika mode penambahan produk baru).
   final ProductModel? product;
 
   const ProductFormScreen({super.key, this.product});

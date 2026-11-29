@@ -6,6 +6,12 @@ import '../config/api_config.dart';
 import 'auth/login_screen.dart';
 import 'home/home_screen.dart';
 
+/// Layar Pembuka (Splash Screen) Aplikasi Dapoer Berkah UMKM.
+///
+/// Bertugas melakukan inisialisasi awal saat aplikasi dibuka:
+/// 1. Menjalankan deteksi otomatis URL backend yang aktif (`ApiConfig.detectWorkingBaseUrl()`).
+/// 2. Memeriksa keberadaan dan validitas sesi login token JWT pengguna (`AuthProvider.checkAuthStatus()`).
+/// 3. Mengarahkan navigasi otomatis: ke [HomeScreen] jika sudah login, atau ke [LoginScreen] jika belum.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -20,6 +26,7 @@ class _SplashScreenState extends State<SplashScreen> {
     _checkAuth();
   }
 
+  /// Mengecek status koneksi jaringan dan otentikasi pengguna secara asynchronous.
   Future<void> _checkAuth() async {
     // Otomatis deteksi jalur backend (LDPlayer 172.16.1.2, Localhost, atau Wi-Fi)
     await Future.wait([

@@ -4,7 +4,11 @@ import '../../providers/category_provider.dart';
 import '../../config/theme.dart';
 import '../../models/category_model.dart';
 
+/// Formulir Tambah / Ubah Kategori Menu Kuliner.
+///
+/// Digunakan oleh Admin untuk membuat kelompok menu baru atau memperbarui informasi kategori yang sudah ada.
 class CategoryFormScreen extends StatefulWidget {
+  /// Objek kategori yang akan diedit (null jika mode penambahan baru).
   final CategoryModel? category;
 
   const CategoryFormScreen({super.key, this.category});
@@ -33,6 +37,7 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
     super.dispose();
   }
 
+  /// Menjalankan validasi input dan memproses simpan/ubah data kategori via [CategoryProvider].
   Future<void> _handleSave() async {
     if (!_formKey.currentState!.validate()) return;
 
