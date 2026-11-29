@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../config/theme.dart';
 import '../../models/order_model.dart';
@@ -15,11 +16,24 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   bool _isLoading = true;
   String? _errorMessage;
   String _selectedFilter = 'Semua';
+  Timer? _tickerTimer;
 
   @override
   void initState() {
     super.initState();
     _fetchOrders();
+
+    // Ticker realtime setiap detik agar menit & detik sisa memasak berjalan mundur
+    _tickerTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) return;
+      setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tickerTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _fetchOrders() async {
@@ -41,9 +55,35 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     });
   }
 
+  // Selesaikan pesanan & otomatis hilangkan dari riwayat
+  Future<void> _completeAndDismissOrder(OrderModel order) async {
+    setState(() {
+      _orders.removeWhere((o) => o.id == order.id || o.orderNumber == order.orderNumber);
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Pesanan ${order.orderNumber} telah selesai dihidangkan & dihapus dari antrean.'),
+        backgroundColor: Colors.green.shade700,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+
+    await ApiService.deleteOrder(order.orderNumber);
+  }
+
+  // Simulasi cepat masak selesai (sangat berguna untuk demonstrasi di depan guru penguji)
+  Future<void> _quickServeOrder(OrderModel order) async {
+    await ApiService.updateOrderStatus(order.orderNumber, 'Siap Dihidangkan');
+    _fetchOrders();
+  }
+
   List<OrderModel> get _filteredOrders {
     if (_selectedFilter == 'Semua') return _orders;
-    return _orders.where((o) => o.status.toLowerCase().contains(_selectedFilter.toLowerCase())).toList();
+    return _orders.where((o) {
+      final s = o.dynamicStatus.toLowerCase();
+      return s.contains(_selectedFilter.toLowerCase());
+    }).toList();
   }
 
   void _showReceiptDialog(OrderModel order) {
@@ -94,7 +134,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
             _buildReceiptRow('Waktu Pesan', order.formattedDate),
             _buildReceiptRow('Pelanggan', order.buyerName),
             _buildReceiptRow('Metode Bayar', order.paymentMethod),
-            _buildReceiptRow('Status', order.status),
+            _buildReceiptRow('Status', order.dynamicStatus),
             const Divider(height: 20),
             _buildReceiptRow('Menu', order.productName),
             _buildReceiptRow('Jumlah', '${order.quantity} Porsi'),
@@ -146,6 +186,13 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
         title: const Text('Riwayat Pesanan'),
         backgroundColor: AppTheme.primaryColor,
         elevation: 0,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Segarkan',
+            onPressed: _fetchOrders,
+          ),
+        ],
       ),
       body: Column(
         children: [
@@ -213,12 +260,12 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                                     ),
                                     const SizedBox(height: 16),
                                     const Text(
-                                      'Belum Ada Riwayat Pesanan',
+                                      'Tidak Ada Pesanan Aktif',
                                       style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                                     ),
                                     const SizedBox(height: 8),
                                     const Text(
-                                      'Pesanan yang Anda beli dengan metode pembayaran akan otomatis tercatat di sini.',
+                                      'Pesanan yang Anda beli akan muncul di sini dengan hitung mundur memasak dan otomatis menghilang setelah selesai dihidangkan.',
                                       textAlign: TextAlign.center,
                                       style: TextStyle(fontSize: 12, color: Colors.grey),
                                     ),
@@ -266,8 +313,9 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   }
 
   Widget _buildOrderCard(OrderModel order) {
-    final isCooking = order.status.toLowerCase().contains('dimasak');
-    final isReady = order.status.toLowerCase().contains('siap') || order.status.toLowerCase().contains('hidang');
+    final status = order.dynamicStatus;
+    final isCooking = status == 'Sedang Dimasak';
+    final isReady = status == 'Siap Dihidangkan';
 
     Color statusBgColor = Colors.blue.shade50;
     Color statusTextColor = Colors.blue.shade800;
@@ -283,19 +331,23 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       statusIcon = Icons.restaurant;
     }
 
+    // Persentase waktu berjalan (0.0 sampai 1.0)
+    final totalSecs = (order.estimatedMinutes > 0 ? order.estimatedMinutes : 3) * 60;
+    final progress = (totalSecs - order.remainingSeconds) / totalSecs;
+
     return Card(
-      margin: const EdgeInsets.only(bottom: 14),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      elevation: 1.5,
+      margin: const EdgeInsets.only(bottom: 16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      elevation: 2,
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         onTap: () => _showReceiptDialog(order),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Baris Atas: Nomor Pesanan & Waktu
+              // Baris Atas: Nomor Pesanan & Waktu Transaksi Realtime
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -311,24 +363,24 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                   ),
                   Text(
                     order.formattedDate,
-                    style: const TextStyle(fontSize: 11, color: Colors.grey),
+                    style: const TextStyle(fontSize: 11, color: Colors.grey, fontWeight: FontWeight.w500),
                   ),
                 ],
               ),
               const Divider(height: 18),
 
-              // Baris Tengah: Menu & Total Harga
+              // Baris Tengah: Info Menu Makanan & Total Bayar
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    width: 44,
-                    height: 44,
+                    width: 46,
+                    height: 46,
                     decoration: BoxDecoration(
                       color: Colors.orange.shade50,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.fastfood, color: AppTheme.primaryColor, size: 24),
+                    child: const Icon(Icons.fastfood, color: AppTheme.primaryColor, size: 26),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -357,7 +409,122 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
+
+              // KOTAK SISA WAKTU REALTIME / STATUS SIAP DIHIDANGKAN
+              if (isCooking) ...[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.shade50,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.amber.shade300),
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.timer_outlined, color: Colors.deepOrange, size: 20),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Sedang Dimasak di Dapur',
+                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.brown),
+                                ),
+                                Text(
+                                  '⏱️ Sisa Waktu: ${order.formattedRemainingTime} Menit Lagi',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.deepOrange,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          // Tombol Cepat Demo untuk Ujian Praktek
+                          TextButton(
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            onPressed: () => _quickServeOrder(order),
+                            child: const Text('⚡ Selesai Masak', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.deepOrange)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: LinearProgressIndicator(
+                          value: progress.clamp(0.0, 1.0),
+                          minHeight: 5,
+                          backgroundColor: Colors.amber.shade100,
+                          valueColor: const AlwaysStoppedAnimation<Color>(Colors.deepOrange),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ] else if (isReady) ...[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.green.shade50,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.green.shade400, width: 1.2),
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.room_service, color: Colors.green, size: 22),
+                          const SizedBox(width: 8),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '🎉 Menu Sudah Jadi & Siap Dihidangkan!',
+                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.green),
+                                ),
+                                Text(
+                                  'Makanan siap dinikmati di meja Anda.',
+                                  style: TextStyle(fontSize: 11, color: Colors.black87),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      // Tombol Selesai Dihidangkan (Otomatis Hilangkan dari Riwayat)
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.green.shade700,
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          ),
+                          icon: const Icon(Icons.done_all, color: Colors.white, size: 18),
+                          label: const Text(
+                            'Selesai Dihidangkan (Hilangkan dari Riwayat)',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+                          ),
+                          onPressed: () => _completeAndDismissOrder(order),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
 
               // Baris Bawah: Status Badge & Tombol Lihat Struk
               Row(
@@ -376,7 +543,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                         Icon(statusIcon, size: 14, color: statusTextColor),
                         const SizedBox(width: 6),
                         Text(
-                          order.status,
+                          status,
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,

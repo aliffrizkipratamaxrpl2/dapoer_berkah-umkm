@@ -397,7 +397,10 @@ class _OrderProcessScreenState extends State<OrderProcessScreen> with SingleTick
                         'Pesanan Selesai (Kembali ke Beranda)',
                         style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.green.shade700),
                       ),
-                      onPressed: () {
+                      onPressed: () async {
+                        // Selesaikan & hilangkan pesanan otomatis dari riwayat antrean
+                        await ApiService.deleteOrder(widget.orderNumber);
+                        if (!mounted) return;
                         Navigator.pop(context, true);
                       },
                     ),

@@ -51,6 +51,46 @@ class OrderModel {
     return 'Rp ${totalPrice.toStringAsFixed(0).replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}';
   }
 
+  DateTime get createdAtDateTime {
+    if (createdAt.isEmpty) return DateTime.now();
+    try {
+      return DateTime.parse(createdAt).toLocal();
+    } catch (_) {
+      return DateTime.now();
+    }
+  }
+
+  // Waktu selesai memasak (misal 3 menit dari saat dipesan)
+  DateTime get readyAtDateTime {
+    final estMins = estimatedMinutes > 0 ? estimatedMinutes : 3;
+    return createdAtDateTime.add(Duration(minutes: estMins));
+  }
+
+  // Sisa detik memasak secara realtime
+  int get remainingSeconds {
+    final now = DateTime.now();
+    final diff = readyAtDateTime.difference(now).inSeconds;
+    return diff > 0 ? diff : 0;
+  }
+
+  // Apakah waktu memasak sudah selesai?
+  bool get isCookingTimeFinished => remainingSeconds <= 0;
+
+  // Format hitung mundur MM:SS (contoh: 02:45)
+  String get formattedRemainingTime {
+    final secs = remainingSeconds;
+    final mins = (secs ~/ 60).toString().padLeft(2, '0');
+    final s = (secs % 60).toString().padLeft(2, '0');
+    return '$mins:$s';
+  }
+
+  // Status dinamis otomatis
+  String get dynamicStatus {
+    if (status.toLowerCase().contains('selesai')) return 'Selesai';
+    if (isCookingTimeFinished) return 'Siap Dihidangkan';
+    return status;
+  }
+
   String get formattedDate {
     if (createdAt.isEmpty) return '-';
     try {

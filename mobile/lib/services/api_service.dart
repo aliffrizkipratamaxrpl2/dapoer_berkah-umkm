@@ -487,4 +487,22 @@ class ApiService {
       return ApiResponse(success: false, message: 'Koneksi error: $e');
     }
   }
+
+  static Future<ApiResponse<void>> deleteOrder(String orderIdOrNumber) async {
+    try {
+      final headers = await _getHeaders(isJson: true);
+      final response = await http.delete(
+        Uri.parse('${ApiConfig.productsUrl}/orders/$orderIdOrNumber'),
+        headers: headers,
+      ).timeout(const Duration(seconds: 10));
+
+      final body = jsonDecode(response.body);
+      if (response.statusCode == 200 && body['success'] == true) {
+        return ApiResponse(success: true, message: body['message']);
+      }
+      return ApiResponse(success: false, message: body['message'] ?? 'Gagal menghapus pesanan.');
+    } catch (e) {
+      return ApiResponse(success: false, message: 'Koneksi error: $e');
+    }
+  }
 }

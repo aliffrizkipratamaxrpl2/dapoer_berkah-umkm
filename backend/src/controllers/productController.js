@@ -432,6 +432,20 @@ const updateOrderStatus = async (req, res) => {
   }
 };
 
+/**
+ * Controller: Menghapus / Menyelesaikan pesanan sehingga otomatis hilang dari riwayat
+ */
+const deleteOrder = async (req, res) => {
+  try {
+    const { id } = req.params;
+    await db.query(`DELETE FROM orders WHERE id = ? OR order_number = ?`, [id, id]);
+    return successResponse(res, 200, `Pesanan #${id} berhasil diselesaikan dan dihilangkan dari riwayat.`);
+  } catch (error) {
+    console.error('Delete Order Error:', error);
+    return errorResponse(res, 500, 'Gagal menghapus pesanan.', error.message);
+  }
+};
+
 module.exports = {
   getAllProducts,
   getProductById,
@@ -441,5 +455,6 @@ module.exports = {
   buyProduct,
   getOrders,
   updateOrderStatus,
+  deleteOrder,
 };
 
