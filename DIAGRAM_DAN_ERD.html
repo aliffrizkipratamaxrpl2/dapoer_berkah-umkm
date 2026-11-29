@@ -417,8 +417,8 @@ flowchart TD
       </pre>
     </div>
 
-    <h3 style="margin: 32px 0 8px 0; color: #E65100; font-size: 16px;">D. Activity Diagram: Alur Pembelian, Pembayaran, Memasak &amp; Riwayat Pesanan</h3>
-    <p class="card-desc">Menggambarkan alur transaksi pembeli mulai dari memilih jumlah porsi, metode bayar (Tunai/QRIS/Transfer), pengurangan stok real-time, hitung mundur memasak, hingga otomatis tercatat di Riwayat Pesanan.</p>
+    <h3 style="margin: 32px 0 8px 0; color: #E65100; font-size: 16px;">D. Activity Diagram: Alur Pembelian, Hitung Mundur Memasak, Beli Menu Lain &amp; Auto-Dismiss Riwayat</h3>
+    <p class="card-desc">Menggambarkan alur transaksi pembeli mulai dari memilih jumlah porsi, metode bayar (Tunai/QRIS/Transfer/Debit), pengurangan stok real-time, hitung mundur memasak MM:SS, fleksibilitas beli menu lain, hingga pesanan otomatis terhapus saat selesai dihidangkan.</p>
     <div class="diagram-box">
       <pre class="mermaid">
 flowchart TD
@@ -431,19 +431,29 @@ flowchart TD
     
     CekStokTersedia -- Cukup --> KlikBeliSekarang[Klik Tombol 'Beli Sekarang']
     KlikBeliSekarang --> DialogBayar[Muncul Dialog Konfirmasi & Pilihan Metode Pembayaran]
-    DialogBayar --> PilihMetode[Pilih: Tunai / QRIS / Transfer Bank]
+    DialogBayar --> PilihMetode[Pilih: Tunai / QRIS / Transfer Bank / Debit]
     PilihMetode --> KonfirmasiBayar[Klik 'Konfirmasi & Bayar']
     
     KonfirmasiBayar --> KirimBuyAPI[Kirim POST /api/products/:id/buy ke Backend]
-    KirimBuyAPI --> BackendPotongStok[Backend Jalankan: UPDATE products SET stock = stock - qty]
+    KirimBuyAPI --> BackendPotongStok[Backend Eksekusi: UPDATE products SET stock = stock - qty]
     BackendPotongStok --> InsertOrderDB[Backend Catat ke Tabel orders: No Pesanan DB-XXXXXX]
     InsertOrderDB --> LayarMemasak[Aplikasi Masuk ke Layar OrderProcessScreen]
     
-    LayarMemasak --> TimerHitungMundur[Hitung Mundur Estimasi Memasak (Timer 3 Menit)]
-    TimerHitungMundur --> SelesaiMasak[🎉 Makanan Matang: Status Berubah 'Siap Dihidangkan']
-    SelesaiMasak --> MasukRiwayat[Otomatis Tersimpan ke Riwayat Pesanan]
-    MasukRiwayat --> BukaRiwayatKapanSaja[Pelanggan & Kasir Dapat Cek Status & Nota Digital Kapan Saja]
-    BukaRiwayatKapanSaja --> EndBuy
+    LayarMemasak --> TimerHitungMundur[Hitung Mundur Estimasi Memasak Realtime (MM:SS) & Tombol Demo Cepat]
+    TimerHitungMundur --> CabangAksi{Aksi Pelanggan Saat Memasak}
+    
+    CabangAksi -- Klik 'Beli Menu Lain' --> KembaliKatalog[Kembali ke Katalog Belanja, Pesanan Dapur Tetap Dimasak]
+    CabangAksi -- Klik 'Riwayat Pesanan' --> BukaRiwayat[Pantau Sisa Menit & Struk Digital di OrderHistoryScreen]
+    CabangAksi -- Menunggu Sampai Matang --> SelesaiMasak
+    KembaliKatalog --> SelesaiMasak
+    BukaRiwayat --> SelesaiMasak
+    
+    SelesaiMasak[🎉 Makanan Matang: Status Otomatis 'Siap Dihidangkan']
+    SelesaiMasak --> SajikanMeja[Pelayan Menyajikan Hidangan ke Meja Pelanggan]
+    SajikanMeja --> KonfirmasiSelesai[Pelanggan / Kasir Klik 'Selesai Dihidangkan']
+    KonfirmasiSelesai --> AutoDismiss[Backend Eksekusi: DELETE FROM orders WHERE order_number = ?]
+    AutoDismiss --> RiwayatBersih[Pesanan Otomatis Menghilang dari Antrean Riwayat Aktif]
+    RiwayatBersih --> EndBuy
       </pre>
     </div>
   </section>
@@ -507,12 +517,22 @@ classDiagram
         +String orderNumber
         +int userId
         +String buyerName
+        +int productId
         +String productName
         +int quantity
+        +double pricePerItem
         +double totalPrice
         +String paymentMethod
         +String status
-        +DateTime createdAt
+        +int estimatedMinutes
+        +String createdAt
+        +int serverRemainingSeconds
+        +int get remainingSeconds
+        +String get formattedRemainingTime
+        +bool get isCooking
+        +bool get isCookingTimeFinished
+        +String get dynamicStatus
+        +String get formattedTotalPrice
         +OrderModel(id, orderNumber, productName, ...)
         +fromJson(Map json) OrderModel
     }
@@ -534,6 +554,10 @@ classDiagram
         +createProduct(data, XFile imageFile)$ Future
         +updateProduct(int id, data, XFile imageFile)$ Future
         +deleteProduct(int id)$ Future
+        +buyProduct(int id, int qty, String paymentMethod)$ Future
+        +getOrders()$ Future
+        +updateOrderStatus(String orderNo, String status)$ Future
+        +deleteOrder(String orderNo)$ Future
     }
 
     class AuthProvider {
@@ -604,7 +628,7 @@ erDiagram
         varchar name "VARCHAR(100), Not Null"
         varchar email UK "VARCHAR(100), Not Null, Unique"
         varchar password "VARCHAR(255), Not Null, Bcrypt Hash"
-        enum role "ENUM('admin', 'kasir'), Default 'kasir'"
+        enum role "ENUM('admin', 'kasir', 'pelanggan'), Default 'pelanggan'"
         timestamp created_at "TIMESTAMP, Current Timestamp"
         timestamp updated_at "TIMESTAMP, On Update Current Timestamp"
     }
@@ -623,20 +647,40 @@ erDiagram
         varchar name "VARCHAR(150), Not Null"
         text description "TEXT, Nullable"
         decimal price "DECIMAL(12,2), Default 0.00"
-        int stock "INT, Default 0"
+        int stock "INT, Default 0 (Stok Terpotong Otomatis)"
         varchar image_url "VARCHAR(255), Nullable (Nama File Foto)"
         timestamp created_at "TIMESTAMP, Current Timestamp"
         timestamp updated_at "TIMESTAMP, On Update Current Timestamp"
     }
 
+    orders {
+        int id PK "AUTO_INCREMENT, Not Null"
+        varchar order_number "VARCHAR(50), Not Null (Nota Unik DB-XXXXXX)"
+        int user_id FK "INT, Nullable, Foreign Key -> users(id)"
+        varchar buyer_name "VARCHAR(100), Not Null"
+        int product_id FK "INT, Not Null, Foreign Key -> products(id)"
+        varchar product_name "VARCHAR(150), Not Null"
+        int quantity "INT, Not Null, Default 1"
+        decimal price_per_item "DECIMAL(12,2), Not Null"
+        decimal total_price "DECIMAL(12,2), Not Null"
+        varchar payment_method "VARCHAR(50), Default 'Tunai'"
+        varchar status "VARCHAR(50), Default 'Sedang Dimasak'"
+        int estimated_minutes "INT, Not Null, Default 3"
+        timestamp created_at "TIMESTAMP, Current Timestamp"
+    }
+
     categories ||--o{ products : "has / menaungi (1 to Many, ON DELETE CASCADE)"
+    users ||--o{ orders : "membuat transaksi belanja (1 to Many)"
+    products ||--o{ orders : "dipesan & mengurangi stok (1 to Many)"
       </pre>
     </div>
     <div style="margin-top: 16px; font-size: 13px; color: var(--text-muted);">
-      <strong>Penjelasan Kardinalitas Relasi:</strong>
+      <strong>Penjelasan Kardinalitas Relasi &amp; Alur Data Database:</strong>
       <ul style="margin-left: 20px; margin-top: 6px;">
-        <li><strong>One-to-Many (1 : N)</strong>: Setiap 1 Kategori (misal: <em>Makanan Utama</em>) dapat memiliki 0 atau banyak Produk hidangan terkait.</li>
-        <li><strong>Foreign Key Constraint</strong>: Kolom <code>products.category_id</code> mereferensikan <code>categories.id</code> dengan aturan <code>ON DELETE CASCADE</code> dan <code>ON UPDATE CASCADE</code>, sehingga integritas relasi antar tabel tetap konsisten.</li>
+        <li><strong>Kategori ke Produk (1 : N)</strong>: Setiap 1 Kategori (misal: <em>Makanan Utama</em>) menaungi banyak Produk hidangan kuliner (ON DELETE CASCADE).</li>
+        <li><strong>Pengguna ke Pesanan (1 : N)</strong>: Setiap Akun Pelanggan/Kasir dapat membuat banyak transaksi pemesanan makanan.</li>
+        <li><strong>Produk ke Pesanan (1 : N)</strong>: Setiap menu makanan dapat dipesan berulang kali. Saat transaksi terjadi, query atomic <code>UPDATE products SET stock = stock - qty</code> memotong stok produk secara presisi.</li>
+        <li><strong>Pembersihan Antrean Otomatis (Auto-Dismiss)</strong>: Setelah hidangan disajikan, record pesanan aktif dihapus dari antrean (<code>DELETE FROM orders WHERE order_number = ?</code>) sehingga tabel hanya berisi antrean operasional yang sedang aktif.</li>
       </ul>
     </div>
   </section>
@@ -860,6 +904,126 @@ erDiagram
           <td></td>
           <td>CURRENT_TIMESTAMP</td>
           <td>Waktu terakhir produk diperbarui</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3 style="margin: 24px 0 8px 0; color: #E65100; font-size: 15px;">D. Tabel: <code>orders</code> (Antrean Dapur &amp; Riwayat Pesanan)</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Nama Field</th>
+          <th>Tipe Data</th>
+          <th>Null</th>
+          <th>Key</th>
+          <th>Default</th>
+          <th>Keterangan</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>id</code></td>
+          <td>INT(11)</td>
+          <td>NO</td>
+          <td>PRI</td>
+          <td>AUTO_INCREMENT</td>
+          <td>Identifier transaksi unik pesanan dapur</td>
+        </tr>
+        <tr>
+          <td><code>order_number</code></td>
+          <td>VARCHAR(50)</td>
+          <td>NO</td>
+          <td></td>
+          <td>None</td>
+          <td>Nomor unik nota pesanan (contoh: DB-239560)</td>
+        </tr>
+        <tr>
+          <td><code>user_id</code></td>
+          <td>INT(11)</td>
+          <td>YES</td>
+          <td>MUL</td>
+          <td>NULL</td>
+          <td>Foreign Key ke <code>users(id)</code> akun pemesan</td>
+        </tr>
+        <tr>
+          <td><code>buyer_name</code></td>
+          <td>VARCHAR(100)</td>
+          <td>NO</td>
+          <td></td>
+          <td>'Pelanggan'</td>
+          <td>Nama konsumen pemesan hidangan</td>
+        </tr>
+        <tr>
+          <td><code>product_id</code></td>
+          <td>INT(11)</td>
+          <td>NO</td>
+          <td>MUL</td>
+          <td>None</td>
+          <td>Foreign Key ke <code>products(id)</code> menu yang dibeli</td>
+        </tr>
+        <tr>
+          <td><code>product_name</code></td>
+          <td>VARCHAR(150)</td>
+          <td>NO</td>
+          <td></td>
+          <td>None</td>
+          <td>Nama hidangan saat dibeli</td>
+        </tr>
+        <tr>
+          <td><code>quantity</code></td>
+          <td>INT(11)</td>
+          <td>NO</td>
+          <td></td>
+          <td>1</td>
+          <td>Kuantitas porsi yang dipesan</td>
+        </tr>
+        <tr>
+          <td><code>price_per_item</code></td>
+          <td>DECIMAL(12,2)</td>
+          <td>NO</td>
+          <td></td>
+          <td>None</td>
+          <td>Harga satuan produk saat transaksi dilakukan</td>
+        </tr>
+        <tr>
+          <td><code>total_price</code></td>
+          <td>DECIMAL(12,2)</td>
+          <td>NO</td>
+          <td></td>
+          <td>None</td>
+          <td>Total nominal pembayaran (quantity * price_per_item)</td>
+        </tr>
+        <tr>
+          <td><code>payment_method</code></td>
+          <td>VARCHAR(50)</td>
+          <td>NO</td>
+          <td></td>
+          <td>'Tunai'</td>
+          <td>Metode bayar (Tunai, QRIS, Transfer, Debit)</td>
+        </tr>
+        <tr>
+          <td><code>status</code></td>
+          <td>VARCHAR(50)</td>
+          <td>NO</td>
+          <td></td>
+          <td>'Sedang Dimasak'</td>
+          <td>Status proses antrean ('Sedang Dimasak' / 'Siap Dihidangkan')</td>
+        </tr>
+        <tr>
+          <td><code>estimated_minutes</code></td>
+          <td>INT(11)</td>
+          <td>NO</td>
+          <td></td>
+          <td>3</td>
+          <td>Estimasi durasi memasak dalam menit (standar: 3 menit)</td>
+        </tr>
+        <tr>
+          <td><code>created_at</code></td>
+          <td>TIMESTAMP</td>
+          <td>NO</td>
+          <td></td>
+          <td>CURRENT_TIMESTAMP</td>
+          <td>Waktu pesanan diterbitkan</td>
         </tr>
       </tbody>
     </table>
