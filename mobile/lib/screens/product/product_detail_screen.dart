@@ -215,6 +215,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         if (result['success'] == true) {
                           final transaction = result['data']?['transaction'] ?? {};
                           final orderNumber = transaction['order_number'] ?? 'DB-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
+                          final String? tsString = transaction['timestamp']?.toString();
+                          final DateTime orderCreatedAt = tsString != null
+                              ? (DateTime.tryParse(tsString)?.toLocal() ?? DateTime.now())
+                              : DateTime.now();
 
                           // Buka Layar Alur Menunggu Memasak & Penyajian Menu
                           await Navigator.push(
@@ -226,6 +230,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                 totalPrice: totalBayar,
                                 paymentMethod: selectedPayment,
                                 orderNumber: orderNumber,
+                                orderCreatedAt: orderCreatedAt,
                               ),
                             ),
                           );

@@ -392,6 +392,12 @@ const buyProduct = async (req, res) => {
  */
 const getOrders = async (req, res) => {
   try {
+    // Auto-cleanup: hapus pesanan yang sudah lebih dari 30 menit melewati waktu memasak
+    // Rumus: created_at + estimated_minutes + 30 menit < NOW()
+    await db.query(
+      `DELETE FROM orders WHERE DATE_ADD(created_at, INTERVAL (estimated_minutes + 30) MINUTE) < NOW()`
+    ).catch(() => {});
+
     let query = `SELECT * FROM orders`;
     const params = [];
 

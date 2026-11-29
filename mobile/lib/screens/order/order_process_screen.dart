@@ -17,6 +17,7 @@ class OrderProcessScreen extends StatefulWidget {
   final double totalPrice;
   final String paymentMethod;
   final String orderNumber;
+  final DateTime? orderCreatedAt; // Waktu pesanan dibuat dari database
 
   const OrderProcessScreen({
     Key? key,
@@ -25,6 +26,7 @@ class OrderProcessScreen extends StatefulWidget {
     required this.totalPrice,
     required this.paymentMethod,
     required this.orderNumber,
+    this.orderCreatedAt,
   }) : super(key: key);
 
   @override
@@ -43,6 +45,15 @@ class _OrderProcessScreenState extends State<OrderProcessScreen> with SingleTick
   void initState() {
     super.initState();
 
+    // Sinkronkan timer dengan waktu di database
+    final createdAt = widget.orderCreatedAt ?? DateTime.now();
+    final readyAt = createdAt.add(const Duration(minutes: 3));
+    final diff = readyAt.difference(DateTime.now()).inSeconds;
+    _remainingSeconds = diff > 0 ? diff : 0;
+    if (_remainingSeconds <= 0) {
+      _phase = OrderStatusPhase.readyToServe;
+    }
+
     _pulseController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1000),
@@ -52,7 +63,9 @@ class _OrderProcessScreenState extends State<OrderProcessScreen> with SingleTick
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
 
-    _startCookingTimer();
+    if (_phase != OrderStatusPhase.readyToServe) {
+      _startCookingTimer();
+    }
   }
 
   void _startCookingTimer() {
