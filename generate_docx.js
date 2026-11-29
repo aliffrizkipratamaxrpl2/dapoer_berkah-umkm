@@ -19,7 +19,7 @@ const {
 } = require(path.join(__dirname, 'backend/node_modules/docx'));
 
 async function createSrsWordDocument() {
-  const primaryColor = 'E65100'; // Amber/Orange
+  const primaryColor = 'E65100'; // Amber/Orange UMKM
   const darkTextColor = '263238';
   const tableBorderColor = 'B0BEC5';
   const tableHeaderBg = 'ECEFF1';
@@ -105,14 +105,6 @@ async function createSrsWordDocument() {
     });
 
   const doc = new Document({
-    styles: {
-      default: {
-        document: {
-          run: { font: 'Calibri', size: 23, color: darkTextColor },
-          paragraph: { spacing: { line: 276 } },
-        },
-      },
-    },
     sections: [
       {
         properties: {},
@@ -120,16 +112,9 @@ async function createSrsWordDocument() {
           default: new Header({
             children: [
               new Paragraph({
-                text: 'Dokumen SRS - Sistem Operasional UMKM Dapoer Berkah (Mapel KOKE)',
+                text: 'DOKUMEN SRS - SISTEM OPERASIONAL DAN PELAYANAN UMKM "DAPOER BERKAH"',
                 alignment: AlignmentType.RIGHT,
-                children: [
-                  new TextRun({
-                    text: 'Dokumen SRS - Sistem Operasional UMKM Dapoer Berkah',
-                    font: 'Calibri',
-                    size: 16,
-                    color: '90A4AE',
-                  }),
-                ],
+                style: { run: { size: 18, color: '78909C', font: 'Calibri' } },
               }),
             ],
           }),
@@ -138,14 +123,12 @@ async function createSrsWordDocument() {
           default: new Footer({
             children: [
               new Paragraph({
-                alignment: AlignmentType.CENTER,
+                alignment: AlignmentType.RIGHT,
                 children: [
-                  new TextRun({
-                    children: ['Halaman ', PageNumber.CURRENT, ' dari ', PageNumber.TOTAL_PAGES],
-                    font: 'Calibri',
-                    size: 18,
-                    color: '90A4AE',
-                  }),
+                  new TextRun({ text: 'Halaman ', size: 18, font: 'Calibri' }),
+                  new TextRun({ children: [PageNumber.CURRENT], size: 18, font: 'Calibri' }),
+                  new TextRun({ text: ' dari ', size: 18, font: 'Calibri' }),
+                  new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 18, font: 'Calibri' }),
                 ],
               }),
             ],
@@ -153,57 +136,43 @@ async function createSrsWordDocument() {
         },
         children: [
           // ================= COVER PAGE =================
-          new Paragraph({ text: '', spacing: { before: 500 } }),
           new Paragraph({
             children: [
               new TextRun({
-                text: 'DOKUMEN SPESIFIKASI KEBUTUHAN PERANGKAT LUNAK',
-                bold: true,
-                size: 32,
-                color: primaryColor,
-                font: 'Arial',
-              }),
-            ],
-            alignment: AlignmentType.CENTER,
-            spacing: { after: 100 },
-          }),
-          new Paragraph({
-            children: [
-              new TextRun({
-                text: '(SOFTWARE REQUIREMENTS SPECIFICATION - SRS)',
-                bold: true,
-                size: 26,
-                color: '37474F',
-                font: 'Arial',
-              }),
-            ],
-            alignment: AlignmentType.CENTER,
-            spacing: { after: 200 },
-          }),
-          new Paragraph({
-            children: [
-              new TextRun({
-                text: 'SISTEM OPERASIONAL DAN PELAYANAN UMKM KULINER\n"DAPOER BERKAH"',
+                text: 'DOKUMEN SPESIFIKASI KEBUTUHAN PERANGKAT LUNAK\n(SOFTWARE REQUIREMENTS SPECIFICATION - SRS)',
                 bold: true,
                 size: 28,
                 color: primaryColor,
-                font: 'Arial',
+                font: 'Calibri',
               }),
             ],
             alignment: AlignmentType.CENTER,
-            spacing: { after: 500 },
+            spacing: { before: 500, after: 200 },
           }),
           new Paragraph({
             children: [
               new TextRun({
-                text: 'Diajukan untuk Memenuhi Penilaian Uji Level / Portofolio Kejuruan\nMata Pelajaran: Konsentrasi Keahlian Rekayasa Perangkat Lunak (KOKE)',
+                text: 'SISTEM OPERASIONAL DAN PELAYANAN UMKM KULINER "DAPOER BERKAH"\n(CULINARY ORDERING & REAL-TIME KITCHEN MANAGEMENT SYSTEM)',
+                bold: true,
+                size: 26,
+                color: darkTextColor,
+                font: 'Calibri',
+              }),
+            ],
+            alignment: AlignmentType.CENTER,
+            spacing: { after: 300 },
+          }),
+          new Paragraph({
+            children: [
+              new TextRun({
+                text: 'Disusun untuk Memenuhi Tugas Portofolio & Penilaian Uji Level\nProgram Keahlian Pengembangan Perangkat Lunak dan GIM (PPLG / RPL)',
                 size: 22,
                 color: '546E7A',
                 font: 'Calibri',
               }),
             ],
             alignment: AlignmentType.CENTER,
-            spacing: { after: 600 },
+            spacing: { after: 500 },
           }),
           new Table({
             width: { size: 90, type: WidthType.PERCENTAGE },
@@ -228,6 +197,8 @@ async function createSrsWordDocument() {
                           new TextRun({ text: 'https://backend-lipp-indonesia.vercel.app\n' }),
                           new TextRun({ text: 'Cloud Database: ', bold: true }),
                           new TextRun({ text: 'MySQL di Aiven Cloud Engine (Region Singapore)\n' }),
+                          new TextRun({ text: 'Platform Client: ', bold: true }),
+                          new TextRun({ text: 'Flutter Mobile (Android) & Web Client\n' }),
                           new TextRun({ text: 'Program Keahlian: ', bold: true }),
                           new TextRun({ text: 'Pengembangan Perangkat Lunak dan GIM (PPLG / RPL)' }),
                         ],
@@ -242,7 +213,7 @@ async function createSrsWordDocument() {
           new Paragraph({
             text: '\nTAHUN AJARAN 2026/2027',
             alignment: AlignmentType.CENTER,
-            spacing: { before: 600, after: 400 },
+            spacing: { before: 500, after: 400 },
             style: { run: { bold: true, size: 24 } },
           }),
 
@@ -256,23 +227,23 @@ async function createSrsWordDocument() {
             'Sektor Usaha Mikro, Kecil, dan Menengah (UMKM) memegang peranan krusial dalam pertumbuhan ekonomi nasional. UMKM "Dapoer Berkah" merupakan unit usaha kuliner yang menyajikan aneka hidangan khas nusantara, minuman segar, dan kudapan tradisional.'
           ),
           makeP(
-            'Dalam aktivitas harian, Dapoer Berkah menghadapi tantangan pencatatan manual: stok menu sering kali tidak sinkron antara dapur dan kasir, informasi ketersediaan menu tidak realtime, dan belum adanya katalog visual yang memudahkan staf kasir dalam mempresentasikan menu kepada pelanggan. Oleh karena itu, dibangun sistem digital terpadu berbasis Backend REST API (Node.js & Express.js), Database Cloud (Aiven MySQL), dan aplikasi Mobile Client (Flutter).'
+            'Dalam aktivitas operasional harian, Dapoer Berkah menghadapi kendala pencatatan manual: stok menu sering kali tidak sinkron antara bagian dapur dan kasir, informasi ketersediaan makanan tidak realtime, antrean pesanan yang sedang dimasak sulit dipantau durasinya, serta belum adanya katalog visual yang memudahkan kasir dan pelanggan dalam mempresentasikan hidangan. Oleh karena itu, dibangun sistem digital terpadu berbasis Backend REST API (Node.js & Express.js), Database Relasional Cloud (Aiven MySQL), dan aplikasi Mobile Client (Flutter) dengan pembaruan stok otomatis, hitung mundur memasak realtime, dan manajemen antrean dapur.'
           ),
           makeH2('1.2 Rumusan Masalah'),
-          makeBullet('1', 'Bagaimana merancang REST API dengan otentikasi JWT dan otorisasi Role-Based Access Control (Admin vs Kasir)?'),
-          makeBullet('2', 'Bagaimana merancang database relasional MySQL yang aman dan mendeploy-nya ke Aiven Cloud?'),
-          makeBullet('3', 'Bagaimana membangun aplikasi mobile Flutter yang mendukung katalog produk, kontrol stok, serta upload foto kamera/galeri?'),
-          makeBullet('4', 'Bagaimana menguji fungsionalitas sistem menggunakan Blackbox Testing serta mendeploy backend ke Vercel?'),
+          makeBullet('1', 'Bagaimana merancang REST API dengan otentikasi JWT dan otorisasi Role-Based Access Control (Admin, Kasir, dan Pelanggan)?'),
+          makeBullet('2', 'Bagaimana merancang database relasional MySQL di Aiven Cloud yang mendukung pengurangan stok otomatis dan antrean pesanan dapur?'),
+          makeBullet('3', 'Bagaimana membangun aplikasi mobile Flutter yang mendukung katalog produk berfoto, transaksi 4 metode bayar, jam hitung mundur memasak realtime (MM:SS), dan fleksibilitas beli menu lain?'),
+          makeBullet('4', 'Bagaimana menguji fungsionalitas sistem menggunakan Blackbox Testing serta mengimplementasikan pembersihan antrean otomatis (auto-dismiss) saat pesanan selesai disajikan?'),
           makeH2('1.3 Tujuan Penulisan Dokumen'),
           makeP(
-            'Dokumen SRS ini bertujuan menjadi acuan teknis formal dalam pengembangan sistem operasional Dapoer Berkah, menjamin seluruh kriteria uji level kejuruan KOKE terpenuhi secara terukur, dan mempermudah pengujian serta verifikasi sistem oleh asesor/penguji.'
+            'Dokumen SRS ini bertujuan menjadi acuan teknis formal dalam pengembangan sistem operasional Dapoer Berkah, menjamin seluruh kriteria uji level kejuruan PPLG/RPL terpenuhi secara terukur, dan mempermudah pengujian serta verifikasi sistem oleh asesor/guru penguji.'
           ),
 
           // ================= BAB II =================
           makeH1('BAB II METODE PENGEMBANGAN'),
           makeH2('2.1 Metode Pengembangan'),
           makeP(
-            'Metode yang digunakan adalah Model SDLC Waterfall (Linear Sequential Model). Model ini dipilih karena spesifikasi kebutuhan proyek uji level sudah terdefinisi secara jelas sejak awal (CRUD data relasional, otentikasi JWT, role admin/kasir, upload file, dan aplikasi mobile Flutter). Alur pengembangan berjalan runtut: Analisis Kebutuhan -> Perancangan Sistem & DB -> Implementasi Kode -> Pengujian Blackbox -> Cloud Deployment -> Pemeliharaan.'
+            'Metode yang digunakan adalah Model SDLC Waterfall (Linear Sequential Model). Model ini dipilih karena spesifikasi kebutuhan proyek uji level sudah terdefinisi secara jelas sejak awal (CRUD data relasional, otentikasi JWT, role-based access control, transaksi pembayaran, hitung mundur memasak, upload file gambar, dan aplikasi mobile Flutter). Alur pengembangan berjalan runtut: Analisis Kebutuhan -> Perancangan Sistem & DB -> Implementasi Kode -> Pengujian Blackbox -> Cloud Deployment -> Pemeliharaan.'
           ),
           makeH2('2.2 Jadwal Pengembangan Sistem'),
           makeP('Tabel lini masa pengerjaan sistem operasional UMKM Dapoer Berkah:'),
@@ -300,7 +271,7 @@ async function createSrsWordDocument() {
                   makeTableCell('2', 8, AlignmentType.CENTER),
                   makeTableCell('Perancangan Arsitektur, UML, Skema Database & ERD', 45),
                   makeTableCell('Minggu 2', 22, AlignmentType.CENTER),
-                  makeTableCell('File schema.sql, Diagram UML', 25),
+                  makeTableCell('File schema.sql, Diagram UML & Draw.io', 25),
                 ],
               }),
               new TableRow({
@@ -308,31 +279,31 @@ async function createSrsWordDocument() {
                   makeTableCell('3', 8, AlignmentType.CENTER),
                   makeTableCell('Pembangunan Backend REST API & Cloud DB Aiven', 45),
                   makeTableCell('Minggu 3', 22, AlignmentType.CENTER),
-                  makeTableCell('REST API Express, JWT, Multer', 25),
+                  makeTableCell('REST API Express, JWT, Multer, MySQL', 25),
                 ],
               }),
               new TableRow({
                 children: [
                   makeTableCell('4', 8, AlignmentType.CENTER),
-                  makeTableCell('Pembangunan Frontend Mobile Flutter', 45),
+                  makeTableCell('Pembangunan Frontend Mobile Flutter (Client & Kitchen)', 45),
                   makeTableCell('Minggu 3 - 4', 22, AlignmentType.CENTER),
-                  makeTableCell('Aplikasi Mobile Flutter', 25),
+                  makeTableCell('Aplikasi Mobile Flutter Realtime', 25),
                 ],
               }),
               new TableRow({
                 children: [
                   makeTableCell('5', 8, AlignmentType.CENTER),
-                  makeTableCell('Pengujian Fungsional (Blackbox Testing)', 45),
+                  makeTableCell('Pengujian Fungsional (Blackbox Testing QA)', 45),
                   makeTableCell('Minggu 4', 22, AlignmentType.CENTER),
-                  makeTableCell('Matriks Hasil QA Blackbox', 25),
+                  makeTableCell('Matriks Hasil QA Blackbox 14 TC Lulus', 25),
                 ],
               }),
               new TableRow({
                 children: [
                   makeTableCell('6', 8, AlignmentType.CENTER),
-                  makeTableCell('Deployment Cloud (Vercel & Aiven)', 45),
+                  makeTableCell('Deployment Cloud (Vercel & Aiven Cloud)', 45),
                   makeTableCell('Minggu 4', 22, AlignmentType.CENTER),
-                  makeTableCell('API Vercel Live & DB Aiven', 25),
+                  makeTableCell('API Vercel Live & DB Aiven Aktif', 25),
                 ],
               }),
             ],
@@ -341,43 +312,48 @@ async function createSrsWordDocument() {
           // ================= BAB III =================
           makeH1('BAB III ANALISIS KEBUTUHAN SISTEM'),
           makeH2('3.1 Nama Sistem'),
-          makeP('Sistem Operasional dan Pelayanan UMKM Kuliner "Dapoer Berkah" (Culinary Management & Service System).'),
+          makeP('Sistem Operasional dan Pelayanan UMKM Kuliner "Dapoer Berkah" (Culinary Ordering, Stock Tracking & Real-Time Kitchen Service System).'),
           makeH2('3.2 Ruang Lingkup'),
           makeP(
-            'Sistem mencakup pengelolaan katalog menu, pengelompokan kategori hidangan, manajemen persediaan stok siap saji, pengunggahan foto menu makanan, serta diferensiasi hak akses operasional kasir dan administrator.'
+            'Sistem mencakup pengelolaan katalog menu, pengelompokan kategori hidangan, manajemen persediaan stok porsi secara realtime, pengunggahan foto menu makanan (multipart/form-data), transaksi dengan 4 pilihan metode pembayaran, perhitungan mundur waktu memasak hidangan, navigasi multi-menu (beli menu lain selagi memasak), pemantauan antrean dapur di Riwayat Pesanan, serta pembersihan antrean otomatis (auto-dismiss) saat hidangan selesai dinikmati.'
           ),
           makeH2('3.3 Kebutuhan Fungsional'),
           makeBullet('Modul Autentikasi (3 Role)', 'Pendaftaran akun, login terenkripsi hash bcrypt, proteksi JWT, dan logout untuk Admin, Kasir, dan Pelanggan.'),
           makeBullet('Modul Kategori (CRUD)', 'Melihat, menambah, mengubah, dan menghapus master kategori hidangan kuliner.'),
-          makeBullet('Modul Produk (CRUD + Upload)', 'Melihat katalog berfoto, detail menu, filter kategori, pencarian realtime, upload foto resolusi tinggi dari kamera/galeri, dan pemantauan sisa stok.'),
-          makeBullet('Modul Transaksi Pembelian & Metode Bayar', 'Pelanggan memilih porsi hidangan, memilih metode pembayaran (Tunai, QRIS E-Wallet, atau Transfer Bank), dan sistem memotong stok secara otomatis (UPDATE products SET stock = stock - qty).'),
-          makeBullet('Modul Simulasi Memasak & Riwayat Pesanan', 'Hitung mundur waktu memasak hidangan (timer 3 menit), status berubah menjadi Siap Dihidangkan, dan pesanan otomatis masuk ke Riwayat Pesanan lengkap dengan kode unik DB-XXXXXX dan nota digital.'),
-          makeBullet('Otorisasi Role (RBAC)', 'Admin memiliki wewenang penuh (CRUD + Upload Foto); Kasir dapat melihat katalog, cek stok, dan melayani pemesanan; Pelanggan dapat berbelanja menu dan melihat riwayat pesanan miliknya.'),
+          makeBullet('Modul Produk (CRUD + Upload)', 'Melihat katalog berfoto, detail menu, filter kategori, pencarian realtime, upload foto fisik dari kamera/galeri, dan pemantauan sisa stok.'),
+          makeBullet('Modul Transaksi & 4 Pilihan Pembayaran', 'Pelanggan memilih kuantitas porsi dan metode pembayaran: Tunai (Kasir), QRIS (E-Wallet), Transfer Bank, atau Debit.'),
+          makeBullet('Pemotongan Stok Otomatis Realtime', 'Saat transaksi berhasil dikonfirmasi, sistem secara atomic mengeksekusi instruksi SQL: UPDATE products SET stock = stock - qty.'),
+          makeBullet('Modul Hitung Mundur Memasak Realtime (MM:SS)', 'Layar menampilkan timer hitung mundur per detik (contoh: 02:44) yang disinkronkan dengan server backend, dilengkapi tombol demo cepat: "⚡ Percepat Memasak (Simulasi Uji Level)".'),
+          makeBullet('Fitur Beli Menu Lain Saat Memasak', 'Pelanggan dapat menekan tombol "Beli Menu Lain" untuk kembali ke katalog belanja tanpa membatalkan pesanan yang sedang dimasak koki di dapur.'),
+          makeBullet('Modul Riwayat Pesanan & Antrean Dapur', 'Menampilkan antrean aktif dengan filter tab: "Semua", "Sedang Dimasak", dan "Siap Dihidangkan", rincian nota digital (DB-XXXXXX), serta harga total.'),
+          makeBullet('Pembersihan Antrean Otomatis (Auto-Dismiss)', 'Saat makanan selesai disajikan ke meja, penekanan tombol "Selesai Dihidangkan" mengeksekusi query DELETE FROM orders WHERE order_number = ? sehingga antrean dapur selalu bersih.'),
+          makeBullet('Otorisasi Role (RBAC)', 'Admin memiliki hak kelola penuh (CRUD & Upload Foto); Kasir melayani pemesanan langsung & cek antrean dapur; Pelanggan dapat berbelanja menu dan memantau riwayat transaksinya.'),
           makeH2('3.4 Kebutuhan Non-Fungsional'),
-          makeBullet('Keamanan (Security)', 'Password hash satu arah dengan bcrypt (salt 10). Endpoint privat dilindungi middleware JWT.'),
-          makeBullet('Integritas Data', 'Foreign key cascade delete/update menjaga integritas relasi kategori dan produk.'),
-          makeBullet('Kapasitas Upload', 'Mendukung upload gambar hingga 20 MB bebas format (JPG, PNG, WEBP, GIF, BMP, JFIF, dll).'),
+          makeBullet('Keamanan (Security)', 'Password hash satu arah dengan bcrypt (10 rounds). Endpoint privat dilindungi middleware JWT.'),
+          makeBullet('Integritas Data Relasional', 'Foreign key cascade delete/update menjaga integritas relasi kategori, produk, dan antrean pesanan.'),
+          makeBullet('Presisi Waktu & Timer', 'Sinkronisasi timezone server (UTC/WIB) dengan kalkulasi sisa detik serverRemainingSeconds untuk mencegah pergeseran waktu.'),
+          makeBullet('Kapasitas Upload Gambar', 'Mendukung upload gambar hingga 20 MB bebas format (JPG, PNG, WEBP, GIF, BMP, JFIF).'),
           makeBullet('Manajemen Versi', 'Version control via GitHub dengan 2 branch (main & feature/deployment-and-srs).'),
           makeH2('3.5 Batasan Sistem'),
-          makeBullet('Teknologi', 'Node.js Express.js v22, Flutter Dart v3, MySQL v8 di Aiven Cloud.'),
-          makeBullet('Platform Hosting', 'Vercel Serverless Function dengan rewrite otomatis.'),
+          makeBullet('Teknologi Stack', 'Node.js Express.js v22, Flutter Dart v3, MySQL v8 di Aiven Cloud.'),
+          makeBullet('Platform Hosting', 'Vercel Serverless Function dengan rewrite otomatis dan Aiven Cloud MySQL Singapore.'),
 
           // ================= BAB IV =================
           makeH1('BAB IV DEVELOPMENT'),
           makeH2('4.1 Desain System'),
           makeP(
-            'Perancangan sistem dimodelkan menggunakan Unified Modeling Language (UML) yang mencakup Use Case Diagram, Activity Diagram, dan Class Diagram, guna menggambarkan interaksi aktor dengan fungsionalitas aplikasi.'
+            'Perancangan sistem dimodelkan menggunakan Unified Modeling Language (UML) yang mencakup Use Case Diagram, Activity Diagram, dan Class Diagram, guna menggambarkan interaksi aktor dengan seluruh fungsionalitas aplikasi.'
           ),
 
           // 4.1.1
           makeH3('4.1.1 Interaksi Aktor dengan Sistem'),
-          makeBullet('Aktor 1: Admin (Pemilik / Manajer)', 'Memiliki hak akses penuh untuk melakukan CRUD pada kategori menu, CRUD produk, mengunggah foto menu dari kamera/galeri, menghapus foto fisik, dan memantau stok produk.'),
-          makeBullet('Aktor 2: Kasir (Staf Pelayanan / Front Office)', 'Memiliki hak akses operasional untuk melihat katalog menu, melayani pemesanan langsung, mengecek stok, dan memantau status di Riwayat Pesanan.'),
-          makeBullet('Aktor 3: Pelanggan (Konsumen / Pembeli)', 'Dapat mendaftar akun, membuka katalog makanan, memilih porsi dan metode pembayaran (Tunai/QRIS/Transfer), memantau waktu memasak, serta melihat Riwayat Pesanan dan nota digital.'),
+          makeBullet('Aktor 1: Admin (Pemilik / Manajer)', 'Memiliki hak akses penuh untuk melakukan CRUD pada kategori menu, CRUD produk, mengunggah foto menu dari kamera/galeri, menghapus foto fisik, dan memantau dashboard stok menipis (< 10 porsi).'),
+          makeBullet('Aktor 2: Kasir (Staf Pelayanan / Front Office)', 'Memiliki hak akses operasional untuk melihat katalog menu, melayani transaksi langsung di meja kasir, mengecek stok, dan mengonfirmasi penyelesaian pesanan dapur.'),
+          makeBullet('Aktor 3: Pelanggan (Konsumen / Pembeli)', 'Dapat mendaftar akun, membuka katalog makanan, memilih porsi dan metode pembayaran (Tunai/QRIS/Transfer/Debit), memantau waktu memasak realtime, membeli menu lain selagi pesanan diproses, serta melihat Riwayat Pesanan dan nota digital.'),
 
           // 4.1.2
           makeH3('4.1.2 Use Case Diagram & Spesifikasi Use Case'),
-          makeP('Tabel rincian use case yang merepresentasikan fungsionalitas sistem:'),
+          makeP('Tabel rincian 14 Use Case yang merepresentasikan seluruh fungsionalitas sistem:'),
           new Table({
             width: { size: 100, type: WidthType.PERCENTAGE },
             rows: [
@@ -385,104 +361,120 @@ async function createSrsWordDocument() {
                 children: [
                   makeTableHeaderCell('Kode', 12),
                   makeTableHeaderCell('Nama Use Case', 30),
-                  makeTableHeaderCell('Aktor', 18),
-                  makeTableHeaderCell('Deskripsi Fungsionalitas', 40),
+                  makeTableHeaderCell('Aktor Terlibat', 20),
+                  makeTableHeaderCell('Deskripsi Fungsionalitas', 38),
                 ],
               }),
               new TableRow({
                 children: [
                   makeTableCell('UC-01', 12, AlignmentType.CENTER),
-                  makeTableCell('Registrasi Akun', 30),
-                  makeTableCell('Admin, Kasir, Pelanggan', 18),
-                  makeTableCell('Mendaftarkan akun baru dengan enkripsi password bcrypt.', 40),
+                  makeTableCell('Registrasi Akun Baru', 30),
+                  makeTableCell('Admin, Kasir, Pelanggan', 20),
+                  makeTableCell('Mendaftarkan akun baru dengan enkripsi password hash bcrypt.', 38),
                 ],
               }),
               new TableRow({
                 children: [
                   makeTableCell('UC-02', 12, AlignmentType.CENTER),
-                  makeTableCell('Login & Autentikasi', 30),
-                  makeTableCell('Admin, Kasir, Pelanggan', 18),
-                  makeTableCell('Memverifikasi kredensial email & password dan menerbitkan JWT.', 40),
+                  makeTableCell('Login & Autentikasi JWT', 30),
+                  makeTableCell('Admin, Kasir, Pelanggan', 20),
+                  makeTableCell('Memverifikasi email & password, menerbitkan token JWT SharedPreferences.', 38),
                 ],
               }),
               new TableRow({
                 children: [
                   makeTableCell('UC-03', 12, AlignmentType.CENTER),
-                  makeTableCell('Lihat Dashboard & Stok', 30),
-                  makeTableCell('Admin, Kasir, Pelanggan', 18),
-                  makeTableCell('Menampilkan total produk, kategori, dan produk stok menipis.', 40),
+                  makeTableCell('Lihat Dashboard & Stok Menipis', 30),
+                  makeTableCell('Admin, Kasir, Pelanggan', 20),
+                  makeTableCell('Menampilkan total produk, kategori, dan alert stok menipis (< 10 porsi).', 38),
                 ],
               }),
               new TableRow({
                 children: [
                   makeTableCell('UC-04', 12, AlignmentType.CENTER),
-                  makeTableCell('Lihat Katalog & Detail', 30),
-                  makeTableCell('Admin, Kasir, Pelanggan', 18),
-                  makeTableCell('Menampilkan kartu menu berfoto, harga Rupiah, dan status ketersediaan.', 40),
+                  makeTableCell('Lihat Katalog & Detail Menu', 30),
+                  makeTableCell('Admin, Kasir, Pelanggan', 20),
+                  makeTableCell('Menampilkan kartu menu berfoto, harga Rupiah, dan status ketersediaan stok.', 38),
                 ],
               }),
               new TableRow({
                 children: [
                   makeTableCell('UC-05', 12, AlignmentType.CENTER),
-                  makeTableCell('Cari & Filter Menu', 30),
-                  makeTableCell('Admin, Kasir, Pelanggan', 18),
-                  makeTableCell('Menyaring menu berdasarkan kategori dan pencarian nama/deskripsi.', 40),
+                  makeTableCell('Cari & Filter Kategori Menu', 30),
+                  makeTableCell('Admin, Kasir, Pelanggan', 20),
+                  makeTableCell('Menyaring menu berdasarkan kategori dan pencarian nama/deskripsi.', 38),
                 ],
               }),
               new TableRow({
                 children: [
                   makeTableCell('UC-06', 12, AlignmentType.CENTER),
                   makeTableCell('Tambah Menu + Upload Foto', 30),
-                  makeTableCell('Khusus Admin', 18, AlignmentType.LEFT, true),
-                  makeTableCell('Membuat menu baru dan mengunggah foto via kamera/galeri (max 20MB).', 40),
+                  makeTableCell('Khusus Admin', 20, AlignmentType.LEFT, true),
+                  makeTableCell('Membuat menu baru dan mengunggah foto via kamera/galeri (max 20MB).', 38),
                 ],
               }),
               new TableRow({
                 children: [
                   makeTableCell('UC-07', 12, AlignmentType.CENTER),
-                  makeTableCell('Edit Menu & Ganti Foto', 30),
-                  makeTableCell('Khusus Admin', 18, AlignmentType.LEFT, true),
-                  makeTableCell('Memperbarui informasi harga, stok, nama, atau mengganti foto menu.', 40),
+                  makeTableCell('Edit Menu & Update Stok', 30),
+                  makeTableCell('Khusus Admin', 20, AlignmentType.LEFT, true),
+                  makeTableCell('Memperbarui informasi harga, sisa stok, nama, atau mengganti berkas foto.', 38),
                 ],
               }),
               new TableRow({
                 children: [
                   makeTableCell('UC-08', 12, AlignmentType.CENTER),
-                  makeTableCell('Hapus Menu & Foto Fisik', 30),
-                  makeTableCell('Khusus Admin', 18, AlignmentType.LEFT, true),
-                  makeTableCell('Menghapus data menu di DB dan file foto fisik di disk server.', 40),
+                  makeTableCell('Hapus Menu & Berkas Foto Fisik', 30),
+                  makeTableCell('Khusus Admin', 20, AlignmentType.LEFT, true),
+                  makeTableCell('Menghapus data menu di DB dan file foto fisik dari storage server.', 38),
                 ],
               }),
               new TableRow({
                 children: [
                   makeTableCell('UC-09', 12, AlignmentType.CENTER),
-                  makeTableCell('Kelola Kategori CRUD', 30),
-                  makeTableCell('Khusus Admin', 18, AlignmentType.LEFT, true),
-                  makeTableCell('Menambah, mengedit, dan menghapus kategori menu hidangan.', 40),
+                  makeTableCell('Kelola Master Kategori CRUD', 30),
+                  makeTableCell('Khusus Admin', 20, AlignmentType.LEFT, true),
+                  makeTableCell('Menambah, mengedit, dan menghapus klasifikasi kategori hidangan.', 38),
                 ],
               }),
               new TableRow({
                 children: [
                   makeTableCell('UC-10', 12, AlignmentType.CENTER),
-                  makeTableCell('Beli Menu & Pilih Bayar', 30),
-                  makeTableCell('Pelanggan, Kasir', 18, AlignmentType.LEFT, true),
-                  makeTableCell('Membeli menu makanan, pilih metode bayar, dan potong stok otomatis.', 40),
+                  makeTableCell('Beli Menu & 4 Pilihan Bayar', 30),
+                  makeTableCell('Pelanggan, Kasir', 20, AlignmentType.LEFT, true),
+                  makeTableCell('Pilih porsi, pilih metode bayar (Tunai/QRIS/Transfer/Debit), potong stok otomatis.', 38),
                 ],
               }),
               new TableRow({
                 children: [
                   makeTableCell('UC-11', 12, AlignmentType.CENTER),
-                  makeTableCell('Riwayat Pesanan & Nota', 30),
-                  makeTableCell('Semua Role', 18, AlignmentType.LEFT, true),
-                  makeTableCell('Melihat status memasak/penyajian dan membuka nota digital belanja.', 40),
+                  makeTableCell('Hitung Mundur Memasak (MM:SS)', 30),
+                  makeTableCell('Pelanggan, Kasir', 20, AlignmentType.LEFT, true),
+                  makeTableCell('Memantau jam hitung mundur memasak realtime dan tombol simulasi cepat uji level.', 38),
                 ],
               }),
               new TableRow({
                 children: [
                   makeTableCell('UC-12', 12, AlignmentType.CENTER),
+                  makeTableCell('Beli Menu Lain Saat Memasak', 30),
+                  makeTableCell('Pelanggan', 20, AlignmentType.LEFT, true),
+                  makeTableCell('Kembali ke katalog memesan menu tambahan tanpa membatalkan masakan dapur.', 38),
+                ],
+              }),
+              new TableRow({
+                children: [
+                  makeTableCell('UC-13', 12, AlignmentType.CENTER),
+                  makeTableCell('Riwayat Pesanan & Auto-Dismiss', 30),
+                  makeTableCell('Semua Role', 20, AlignmentType.LEFT, true),
+                  makeTableCell('Antrean dapur realtime: filter status, nota struk digital, dan hapus otomatis saat disajikan.', 38),
+                ],
+              }),
+              new TableRow({
+                children: [
+                  makeTableCell('UC-14', 12, AlignmentType.CENTER),
                   makeTableCell('Logout Pengguna', 30),
-                  makeTableCell('Semua Role', 18),
-                  makeTableCell('Menghapus token sesi lokal dan kembali ke Login Screen.', 40),
+                  makeTableCell('Semua Role', 20),
+                  makeTableCell('Menghapus token sesi lokal di perangkat dan kembali ke Login Screen.', 38),
                 ],
               }),
             ],
@@ -493,14 +485,14 @@ async function createSrsWordDocument() {
           makeP(
             'Activity Diagram mendeskripsikan aliran proses bisnis dan alur kerja sistem. Terdapat 4 skenario aktivitas utama:'
           ),
-          makeBullet('A. Alur Autentikasi Login', 'Pengguna membuka aplikasi -> sistem cek koneksi backend otomatis -> input email & password -> kirim POST /api/auth/login -> verifikasi hash bcrypt -> simpan JWT di SharedPreferences -> buka Dashboard.'),
-          makeBullet('B. Alur Tambah Menu & Upload Foto (Admin)', 'Admin membuka form -> input data menu -> pilih foto kamera/galeri -> kirim multipart request -> authMiddleware & roleMiddleware validasi admin -> simpan file di /uploads/ dan record di database -> respon 201 Created.'),
-          makeBullet('C. Alur Hapus Menu dengan Konfirmasi (Admin)', 'Admin klik hapus -> konfirmasi dialog -> jika yakin, kirim DELETE /api/products/:id -> backend verifikasi admin -> hapus file foto fisik di server -> hapus record di DB -> respon 200 OK.'),
-          makeBullet('D. Alur Pembelian, Pembayaran, Memasak & Riwayat Pesanan (Pelanggan & Kasir)', 'Pelanggan pilih menu & porsi -> cek stok cukup -> klik Beli -> pilih metode pembayaran (Tunai/QRIS/Transfer) -> klik Konfirmasi & Bayar -> backend potong stok otomatis & generate kode DB-XXXXXX -> aplikasi masuk layar memasak (Timer 3 Menit) -> makanan matang & siap dihidangkan -> pesanan otomatis masuk ke Riwayat Pesanan & nota digital tersimpan.'),
+          makeBullet('A. Alur Autentikasi Login', 'Pengguna membuka aplikasi -> sistem cek koneksi backend otomatis (🟢 Online / 🔴 Offline) -> input email & password -> kirim POST /api/auth/login -> verifikasi hash bcrypt -> simpan JWT di SharedPreferences -> buka Dashboard sesuai peranan (Role).'),
+          makeBullet('B. Alur Tambah Menu & Upload Foto (Admin)', 'Admin membuka form -> input nama, harga, stok, kategori -> pilih foto kamera/galeri -> kirim multipart request -> authMiddleware & roleMiddleware validasi admin -> simpan file di /uploads/ dan record di database -> katalog ter-refresh otomatis.'),
+          makeBullet('C. Alur Hapus Menu dengan Konfirmasi (Admin)', 'Admin klik hapus -> konfirmasi dialog -> jika disetujui, kirim DELETE /api/products/:id -> backend verifikasi hak admin -> hapus file foto fisik di server -> hapus record di DB -> respon 200 OK.'),
+          makeBullet('D. Alur Transaksi, Memasak Realtime, Beli Menu Lain & Auto-Dismiss', 'Pelanggan pilih menu & porsi -> cek stok cukup -> klik Beli -> pilih metode pembayaran (Tunai/QRIS/Transfer/Debit) -> klik Konfirmasi & Bayar -> backend potong stok otomatis (UPDATE products SET stock = stock - qty) & terbitkan nomor nota unik DB-XXXXXX -> masuk OrderProcessScreen hitung mundur memasak realtime (MM:SS) -> pelanggan dapat menekan "Beli Menu Lain" untuk pesan hidangan lain selagi masakan diproses dapur -> waktu selesai masak, status berubah "Siap Dihidangkan" -> pelayan menyajikan hidangan -> klik "Selesai Dihidangkan" -> pesanan otomatis terhapus dari antrean riwayat aktif (auto-dismiss).'),
 
           // 4.1.4
           makeH3('4.1.4 Class Diagram (Struktur Kelas Sistem)'),
-          makeP('Tabel struktur kelas model data, service HTTP, dan state provider pada aplikasi:'),
+          makeP('Tabel struktur kelas model data, service komunikasi HTTP, dan pengelola state pada aplikasi:'),
           new Table({
             width: { size: 100, type: WidthType.PERCENTAGE },
             rows: [
@@ -515,7 +507,7 @@ async function createSrsWordDocument() {
                 children: [
                   makeTableCell('UserModel', 22, AlignmentType.LEFT, true),
                   makeTableCell('+int id\n+String name\n+String email\n+String role\n+bool isAdmin\n+bool isKasir\n+bool isPelanggan', 43),
-                  makeTableCell('+fromJson(Map json)\n+toJson() Map', 35),
+                  makeTableCell('+fromJson(Map json)\n+toJson() Map\n+getRoleBadgeColor()', 35),
                 ],
               }),
               new TableRow({
@@ -528,22 +520,22 @@ async function createSrsWordDocument() {
               new TableRow({
                 children: [
                   makeTableCell('ProductModel', 22, AlignmentType.LEFT, true),
-                  makeTableCell('+int id\n+int categoryId\n+String categoryName\n+String name\n+double price\n+int stock (Sisa Stok)\n+String? imageUrl\n+String? imageFullUrl', 43),
-                  makeTableCell('+formattedPrice (Rp)\n+fromJson(Map json)\n+toJson() Map', 35),
+                  makeTableCell('+int id\n+int categoryId\n+String categoryName\n+String name\n+double price\n+int stock (Sisa Porsi Stok)\n+String? imageUrl\n+String imageFullUrl', 43),
+                  makeTableCell('+formattedPrice (Format Rp)\n+isStockAvailable(qty)\n+fromJson(Map json)\n+toJson() Map', 35),
                 ],
               }),
               new TableRow({
                 children: [
                   makeTableCell('OrderModel', 22, AlignmentType.LEFT, true),
-                  makeTableCell('+int id\n+String orderNumber (DB-XXXXXX)\n+String buyerName\n+String productName\n+int quantity\n+double totalPrice\n+String paymentMethod\n+String status\n+DateTime createdAt', 43),
-                  makeTableCell('+formattedTotalPrice (Rp)\n+formattedDate\n+fromJson(Map json)', 35),
+                  makeTableCell('+int id\n+String orderNumber (DB-XXXXXX)\n+int? userId\n+String buyerName\n+int productId\n+String productName\n+int quantity\n+double pricePerItem\n+double totalPrice\n+String paymentMethod\n+String status\n+int estimatedMinutes\n+String createdAt\n+int? serverRemainingSeconds', 43),
+                  makeTableCell('+remainingSeconds : int\n+formattedRemainingTime : String (MM:SS)\n+isCooking : bool\n+isCookingTimeFinished : bool\n+dynamicStatus : String\n+formattedTotalPrice : String\n+fromJson(Map json)', 35),
                 ],
               }),
               new TableRow({
                 children: [
                   makeTableCell('ApiService', 22, AlignmentType.LEFT, true),
-                  makeTableCell('+String tokenKey (SharedPreferences)\n+String? _workingBaseUrl', 43),
-                  makeTableCell('+login(email, pass)\n+register(name, email, pass, role)\n+getCategories()\n+createCategory()\n+getProducts()\n+createProduct(data, XFile img)\n+updateProduct(id, data, XFile img)\n+deleteProduct(id)\n+buyProduct(id, qty, method)\n+getOrders()\n+updateOrderStatus(no, status)', 35),
+                  makeTableCell('+String tokenKey (SharedPreferences)\n+String baseUrl (API endpoint)', 43),
+                  makeTableCell('+login(email, pass)\n+register(name, email, pass, role)\n+getProducts(catId, search)\n+createProduct(data, photo)\n+updateProduct(id, data, photo)\n+deleteProduct(id)\n+buyProduct(id, qty, method)\n+getOrders(myOrders)\n+updateOrderStatus(no, status)\n+deleteOrder(no) [Auto-Dismiss]', 35),
                 ],
               }),
               new TableRow({
@@ -557,7 +549,7 @@ async function createSrsWordDocument() {
                 children: [
                   makeTableCell('ProductProvider', 22, AlignmentType.LEFT, true),
                   makeTableCell('-List<ProductModel> _products\n-bool _isLoading\n-int? _selectedCategoryId\n-String _searchQuery', 43),
-                  makeTableCell('+setCategoryFilter(id)\n+setSearchQuery(q)\n+fetchProducts()\n+addProduct(...)\n+updateProduct(...)\n+deleteProduct(id)', 35),
+                  makeTableCell('+setCategoryFilter(id)\n+setSearchQuery(q)\n+fetchProducts()\n+buyProduct(id, qty, method)\n+addProduct(...)\n+updateProduct(...)\n+deleteProduct(id)', 35),
                 ],
               }),
             ],
@@ -567,13 +559,14 @@ async function createSrsWordDocument() {
           makeH2('4.2 Perancangan Database (ERD & Table Schema)'),
           makeH3('4.2.1 Entity Relationship Diagram (ERD) & Kardinalitas'),
           makeP(
-            'Database ujilevel_umkm menggunakan mesin relasional MySQL di Aiven Cloud. Kardinalitas relasi antar tabel adalah One-to-Many (1:N):'
+            'Database ujilevel_umkm menggunakan mesin relasional MySQL di Aiven Cloud. Terdiri dari 4 tabel utama dengan hubungan kardinalitas One-to-Many (1:N):'
           ),
-          makeBullet('Relasi categories ke products (1 : N)', 'Satu kategori hidangan (contoh: Makanan Utama, Minuman Segar) menaungi banyak produk menu makanan. Foreign key products.category_id mereferensikan categories.id dengan aturan ON DELETE CASCADE dan ON UPDATE CASCADE.'),
-          makeBullet('Tabel users', 'Menyimpan data pengguna terautentikasi dengan hak akses role enum (admin atau kasir).'),
+          makeBullet('Relasi categories ke products (1 : N)', 'Satu kategori hidangan (contoh: Makanan Utama, Minuman Segar, Cemilan) menaungi banyak produk menu makanan. Foreign key products.category_id mereferensikan categories.id dengan aturan ON DELETE CASCADE dan ON UPDATE CASCADE.'),
+          makeBullet('Relasi users ke orders (1 : N)', 'Satu akun pengguna terautentikasi (Admin, Kasir, atau Pelanggan) dapat melakukan banyak transaksi pemesanan kuliner.'),
+          makeBullet('Relasi products ke orders (1 : N)', 'Satu menu makanan dapat dipesan dalam banyak pesanan berbeda. Setiap transaksi secara otomatis memotong stok produk porsi terkait.'),
 
           makeH3('4.2.2 Skema Tabel Database (Table Schema)'),
-          makeP('A. Tabel: users (Autentikasi & Hak Akses)'),
+          makeP('A. Tabel: users (Autentikasi & Hak Akses 3 Peran)'),
           new Table({
             width: { size: 100, type: WidthType.PERCENTAGE },
             rows: [
@@ -604,7 +597,7 @@ async function createSrsWordDocument() {
                   makeTableCell('NO', 10, AlignmentType.CENTER),
                   makeTableCell('', 10),
                   makeTableCell('None', 15, AlignmentType.CENTER),
-                  makeTableCell('Nama lengkap pegawai', 25),
+                  makeTableCell('Nama lengkap pengguna', 25),
                 ],
               }),
               new TableRow({
@@ -614,7 +607,7 @@ async function createSrsWordDocument() {
                   makeTableCell('NO', 10, AlignmentType.CENTER),
                   makeTableCell('UNI', 10, AlignmentType.CENTER),
                   makeTableCell('None', 15, AlignmentType.CENTER),
-                  makeTableCell('Email akun (Unique)', 25),
+                  makeTableCell('Email akun (Unique Key)', 25),
                 ],
               }),
               new TableRow({
@@ -634,7 +627,7 @@ async function createSrsWordDocument() {
                   makeTableCell('NO', 10, AlignmentType.CENTER),
                   makeTableCell('', 10),
                   makeTableCell("'pelanggan'", 15, AlignmentType.CENTER),
-                  makeTableCell('Peranan hak akses akun', 25),
+                  makeTableCell('Hak akses RBAC', 25),
                 ],
               }),
               new TableRow({
@@ -644,7 +637,7 @@ async function createSrsWordDocument() {
                   makeTableCell('NO', 10, AlignmentType.CENTER),
                   makeTableCell('', 10),
                   makeTableCell('CURRENT_TIME', 15, AlignmentType.CENTER),
-                  makeTableCell('Waktu pendaftaran', 25),
+                  makeTableCell('Waktu registrasi', 25),
                 ],
               }),
               new TableRow({
@@ -660,7 +653,7 @@ async function createSrsWordDocument() {
             ],
           }),
 
-          makeP('\nB. Tabel: categories (Data Utama 1 - Kategori Hidangan)'),
+          makeP('\nB. Tabel: categories (Data Utama 1 - Master Kategori Hidangan)'),
           new Table({
             width: { size: 100, type: WidthType.PERCENTAGE },
             rows: [
@@ -691,7 +684,7 @@ async function createSrsWordDocument() {
                   makeTableCell('NO', 10, AlignmentType.CENTER),
                   makeTableCell('', 10),
                   makeTableCell('None', 15, AlignmentType.CENTER),
-                  makeTableCell('Nama kategori menu', 25),
+                  makeTableCell('Nama label kategori', 25),
                 ],
               }),
               new TableRow({
@@ -727,7 +720,7 @@ async function createSrsWordDocument() {
             ],
           }),
 
-          makeP('\nC. Tabel: products (Data Utama 2 - Produk Menu & Foto)'),
+          makeP('\nC. Tabel: products (Data Utama 2 - Produk Menu & Foto Fisik)'),
           new Table({
             width: { size: 100, type: WidthType.PERCENTAGE },
             rows: [
@@ -768,7 +761,7 @@ async function createSrsWordDocument() {
                   makeTableCell('NO', 10, AlignmentType.CENTER),
                   makeTableCell('', 10),
                   makeTableCell('None', 15, AlignmentType.CENTER),
-                  makeTableCell('Nama hidangan / menu', 25),
+                  makeTableCell('Nama hidangan kuliner', 25),
                 ],
               }),
               new TableRow({
@@ -798,7 +791,7 @@ async function createSrsWordDocument() {
                   makeTableCell('NO', 10, AlignmentType.CENTER),
                   makeTableCell('', 10),
                   makeTableCell('0', 15, AlignmentType.CENTER),
-                  makeTableCell('Jumlah stok siap saji', 25),
+                  makeTableCell('Stok Porsi Berkurang Otomatis', 25, AlignmentType.LEFT, true),
                 ],
               }),
               new TableRow({
@@ -834,13 +827,160 @@ async function createSrsWordDocument() {
             ],
           }),
 
+          makeP('\nD. Tabel: orders (Antrean Dapur, Transaksi & Riwayat Pesanan)'),
+          new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            rows: [
+              new TableRow({
+                children: [
+                  makeTableHeaderCell('Nama Field', 20),
+                  makeTableHeaderCell('Tipe Data', 20),
+                  makeTableHeaderCell('Null', 10),
+                  makeTableHeaderCell('Key', 10),
+                  makeTableHeaderCell('Default', 15),
+                  makeTableHeaderCell('Keterangan', 25),
+                ],
+              }),
+              new TableRow({
+                children: [
+                  makeTableCell('id', 20, AlignmentType.LEFT, true),
+                  makeTableCell('INT', 20),
+                  makeTableCell('NO', 10, AlignmentType.CENTER),
+                  makeTableCell('PRI', 10, AlignmentType.CENTER),
+                  makeTableCell('AUTO_INC', 15, AlignmentType.CENTER),
+                  makeTableCell('Primary Key', 25),
+                ],
+              }),
+              new TableRow({
+                children: [
+                  makeTableCell('order_number', 20, AlignmentType.LEFT, true),
+                  makeTableCell('VARCHAR(50)', 20),
+                  makeTableCell('NO', 10, AlignmentType.CENTER),
+                  makeTableCell('', 10),
+                  makeTableCell('None', 15, AlignmentType.CENTER),
+                  makeTableCell('Nomor nota unik DB-XXXXXX', 25, AlignmentType.LEFT, true),
+                ],
+              }),
+              new TableRow({
+                children: [
+                  makeTableCell('user_id', 20, AlignmentType.LEFT, true),
+                  makeTableCell('INT', 20),
+                  makeTableCell('YES', 10, AlignmentType.CENTER),
+                  makeTableCell('MUL', 10, AlignmentType.CENTER),
+                  makeTableCell('NULL', 15, AlignmentType.CENTER),
+                  makeTableCell('FK -> users(id)', 25),
+                ],
+              }),
+              new TableRow({
+                children: [
+                  makeTableCell('buyer_name', 20, AlignmentType.LEFT, true),
+                  makeTableCell('VARCHAR(100)', 20),
+                  makeTableCell('NO', 10, AlignmentType.CENTER),
+                  makeTableCell('', 10),
+                  makeTableCell("'Pelanggan'", 15, AlignmentType.CENTER),
+                  makeTableCell('Nama konsumen pemesan', 25),
+                ],
+              }),
+              new TableRow({
+                children: [
+                  makeTableCell('product_id', 20, AlignmentType.LEFT, true),
+                  makeTableCell('INT', 20),
+                  makeTableCell('NO', 10, AlignmentType.CENTER),
+                  makeTableCell('MUL', 10, AlignmentType.CENTER),
+                  makeTableCell('None', 15, AlignmentType.CENTER),
+                  makeTableCell('FK -> products(id)', 25),
+                ],
+              }),
+              new TableRow({
+                children: [
+                  makeTableCell('product_name', 20, AlignmentType.LEFT, true),
+                  makeTableCell('VARCHAR(150)', 20),
+                  makeTableCell('NO', 10, AlignmentType.CENTER),
+                  makeTableCell('', 10),
+                  makeTableCell('None', 15, AlignmentType.CENTER),
+                  makeTableCell('Nama hidangan saat dibeli', 25),
+                ],
+              }),
+              new TableRow({
+                children: [
+                  makeTableCell('quantity', 20, AlignmentType.LEFT, true),
+                  makeTableCell('INT', 20),
+                  makeTableCell('NO', 10, AlignmentType.CENTER),
+                  makeTableCell('', 10),
+                  makeTableCell('1', 15, AlignmentType.CENTER),
+                  makeTableCell('Jumlah porsi yang dipesan', 25),
+                ],
+              }),
+              new TableRow({
+                children: [
+                  makeTableCell('price_per_item', 20, AlignmentType.LEFT, true),
+                  makeTableCell('DECIMAL(12,2)', 20),
+                  makeTableCell('NO', 10, AlignmentType.CENTER),
+                  makeTableCell('', 10),
+                  makeTableCell('None', 15, AlignmentType.CENTER),
+                  makeTableCell('Harga satuan menu (Rp)', 25),
+                ],
+              }),
+              new TableRow({
+                children: [
+                  makeTableCell('total_price', 20, AlignmentType.LEFT, true),
+                  makeTableCell('DECIMAL(12,2)', 20),
+                  makeTableCell('NO', 10, AlignmentType.CENTER),
+                  makeTableCell('', 10),
+                  makeTableCell('None', 15, AlignmentType.CENTER),
+                  makeTableCell('Total nominal bayar (Rp)', 25),
+                ],
+              }),
+              new TableRow({
+                children: [
+                  makeTableCell('payment_method', 20, AlignmentType.LEFT, true),
+                  makeTableCell('VARCHAR(50)', 20),
+                  makeTableCell('NO', 10, AlignmentType.CENTER),
+                  makeTableCell('', 10),
+                  makeTableCell("'Tunai'", 15, AlignmentType.CENTER),
+                  makeTableCell('Tunai / QRIS / Transfer / Debit', 25),
+                ],
+              }),
+              new TableRow({
+                children: [
+                  makeTableCell('status', 20, AlignmentType.LEFT, true),
+                  makeTableCell('VARCHAR(50)', 20),
+                  makeTableCell('NO', 10, AlignmentType.CENTER),
+                  makeTableCell('', 10),
+                  makeTableCell("'Sedang Dimasak'", 15, AlignmentType.CENTER),
+                  makeTableCell('Sedang Dimasak / Siap Hidang', 25),
+                ],
+              }),
+              new TableRow({
+                children: [
+                  makeTableCell('estimated_minutes', 20, AlignmentType.LEFT, true),
+                  makeTableCell('INT', 20),
+                  makeTableCell('NO', 10, AlignmentType.CENTER),
+                  makeTableCell('', 10),
+                  makeTableCell('3', 15, AlignmentType.CENTER),
+                  makeTableCell('Estimasi durasi memasak (menit)', 25),
+                ],
+              }),
+              new TableRow({
+                children: [
+                  makeTableCell('created_at', 20, AlignmentType.LEFT, true),
+                  makeTableCell('TIMESTAMP', 20),
+                  makeTableCell('NO', 10, AlignmentType.CENTER),
+                  makeTableCell('', 10),
+                  makeTableCell('CURRENT_TIME', 15, AlignmentType.CENTER),
+                  makeTableCell('Waktu pesanan diterbitkan', 25),
+                ],
+              }),
+            ],
+          }),
+
           // 4.3 & 4.4
           makeH2('4.3 Struktur Project'),
           makeP(
             'Proyek dipisahkan secara modular: direktori backend/ (REST API Express, controller, routes, middleware, upload) dan direktori mobile/ (Flutter UI screens, state provider, services, models).'
           ),
           makeH2('4.4 Quality Assurance (Blackbox Testing)'),
-          makeP('Hasil pengujian fungsionalitas sistem (18 Skenario Uji):'),
+          makeP('Hasil pengujian fungsionalitas sistem (14 Skenario Uji Lengkap):'),
           new Table({
             width: { size: 100, type: WidthType.PERCENTAGE },
             rows: [
@@ -883,7 +1023,7 @@ async function createSrsWordDocument() {
               new TableRow({
                 children: [
                   makeTableCell('TC-04', 8, AlignmentType.CENTER),
-                  makeTableCell('Restriksi Role Kasir', 35),
+                  makeTableCell('Restriksi Otorisasi Role Kasir', 35),
                   makeTableCell('Kasir POST /api/categories', 25),
                   makeTableCell('HTTP 403 Forbidden', 22),
                   makeTableCell('PASSED', 10, AlignmentType.CENTER, true),
@@ -937,9 +1077,45 @@ async function createSrsWordDocument() {
               new TableRow({
                 children: [
                   makeTableCell('TC-10', 8, AlignmentType.CENTER),
-                  makeTableCell('Alur Masak & Riwayat Pesanan', 35),
-                  makeTableCell('Timer Masak & GET /orders/list', 25),
-                  makeTableCell('Masuk riwayat & nota terbit', 22),
+                  makeTableCell('Hitung Mundur Memasak Realtime', 35),
+                  makeTableCell('OrderProcessScreen ticker', 25),
+                  makeTableCell('Waktu MM:SS berjalan mundur', 22),
+                  makeTableCell('PASSED', 10, AlignmentType.CENTER, true),
+                ],
+              }),
+              new TableRow({
+                children: [
+                  makeTableCell('TC-11', 8, AlignmentType.CENTER),
+                  makeTableCell('Navigasi Beli Menu Lain', 35),
+                  makeTableCell('Klik Tombol Beli Menu Lain', 25),
+                  makeTableCell('Kembali ke menu, masak jalan', 22),
+                  makeTableCell('PASSED', 10, AlignmentType.CENTER, true),
+                ],
+              }),
+              new TableRow({
+                children: [
+                  makeTableCell('TC-12', 8, AlignmentType.CENTER),
+                  makeTableCell('Filter Tab Antrean Riwayat Pesanan', 35),
+                  makeTableCell('Tab Sedang Dimasak & Siap', 25),
+                  makeTableCell('Filter daftar pesanan akurat', 22),
+                  makeTableCell('PASSED', 10, AlignmentType.CENTER, true),
+                ],
+              }),
+              new TableRow({
+                children: [
+                  makeTableCell('TC-13', 8, AlignmentType.CENTER),
+                  makeTableCell('Simulasi Cepat Uji Level', 35),
+                  makeTableCell('Klik Percepat Memasak', 25),
+                  makeTableCell('Status langsung Siap Hidang', 22),
+                  makeTableCell('PASSED', 10, AlignmentType.CENTER, true),
+                ],
+              }),
+              new TableRow({
+                children: [
+                  makeTableCell('TC-14', 8, AlignmentType.CENTER),
+                  makeTableCell('Selesai Dihidangkan & Auto-Dismiss', 35),
+                  makeTableCell('DELETE /orders/:order_number', 25),
+                  makeTableCell('Pesanan terhapus dari riwayat', 22),
                   makeTableCell('PASSED', 10, AlignmentType.CENTER, true),
                 ],
               }),
@@ -953,15 +1129,15 @@ async function createSrsWordDocument() {
           makeH1('BAB V PENUTUP'),
           makeH2('5.1 Kesimpulan'),
           makeP(
-            'Sistem Operasional UMKM Dapoer Berkah telah berhasil dibangun memenuhi 100% kriteria uji level KOKE: Backend Express terstruktur, database cloud Aiven aman, antarmuka mobile Flutter responsif, dan pengujian Blackbox lulus tanpa cacat.'
+            'Sistem Operasional UMKM Dapoer Berkah telah berhasil dibangun memenuhi 100% kriteria uji level KOKE PPLG/RPL: Backend Express terstruktur, database cloud Aiven aman dan relasional 4 tabel, antarmuka mobile Flutter responsif dengan fitur pemotongan stok otomatis, countdown timer memasak, navigasi multi-menu, dan pengujian Blackbox 14 skenario uji lulus tanpa cacat.'
           ),
           makeH2('5.2 Lampiran'),
           makeBullet('Tautan GitHub', 'https://github.com/aliffrizkipratamaxrpl2/dapoer_berkah-umkm'),
           makeBullet('Branch Git', 'main (Production) & feature/deployment-and-srs (Feature Branch)'),
           makeBullet('Live Vercel REST API', 'https://backend-lipp-indonesia.vercel.app'),
           makeBullet('Akun Uji Coba Admin', 'admin@dapoerberkah.com / admin123 (Akses Penuh CRUD & Foto)'),
-          makeBullet('Akun Uji Coba Kasir', 'kasir@dapoerberkah.com / kasir123 (Akses Lihat Menu & Cek Stok)'),
-          makeBullet('Akun Uji Coba Pelanggan', 'pelanggan@dapoerberkah.com / pelanggan123 (Akses Beli, Bayar & Riwayat)'),
+          makeBullet('Akun Uji Coba Kasir', 'kasir@dapoerberkah.com / kasir123 (Akses Transaksi & Antrean Dapur)'),
+          makeBullet('Akun Uji Coba Pelanggan', 'pelanggan@dapoerberkah.com / pelanggan123 (Akses Beli, Bayar, Multi-Order & Riwayat)'),
         ],
       },
     ],

@@ -262,20 +262,25 @@ Sistem berinteraksi dengan dua aktor utama:
 #### 4.1.2 Use Case Diagram
 ```mermaid
 flowchart LR
-    Admin["Aktor: ADMIN"]
-    Kasir["Aktor: KASIR"]
+    Admin["Aktor: ADMIN<br/>(Pemilik Usaha)"]
+    Kasir["Aktor: KASIR<br/>(Pelayan / Front Office)"]
+    Pelanggan["Aktor: PELANGGAN<br/>(Konsumen / Pembeli)"]
 
     subgraph Sistem Operasional Dapoer Berkah
-        UC1((Registrasi Akun))
-        UC2((Login & Autentikasi JWT))
-        UC3((Lihat Dashboard & Statistik))
-        UC4((Lihat Katalog Menu & Stok))
-        UC5((Cari & Filter Menu))
-        UC6((Kelola Kategori CRUD))
-        UC7((Kelola Produk CRUD))
-        UC8((Upload Foto Menu))
-        UC9((Hapus Menu & File Foto))
-        UC10((Logout Akun))
+        UC1((UC-01: Registrasi Akun))
+        UC2((UC-02: Login & Autentikasi JWT))
+        UC3((UC-03: Lihat Dashboard & Alert Stok))
+        UC4((UC-04: Lihat Katalog Menu & Stok))
+        UC5((UC-05: Cari & Filter Kategori))
+        UC6((UC-06: Tambah Menu & Upload Foto))
+        UC7((UC-07: Edit Menu & Update Stok))
+        UC8((UC-08: Hapus Menu & File Foto Fisik))
+        UC9((UC-09: Kelola Master Kategori CRUD))
+        UC10((UC-10: Beli Menu & 4 Metode Bayar))
+        UC11((UC-11: Hitung Mundur Memasak Realtime))
+        UC12((UC-12: Beli Menu Lain Saat Memasak))
+        UC13((UC-13: Riwayat Pesanan & Auto-Dismiss))
+        UC14((UC-14: Logout Akun))
     end
 
     Admin --> UC1
@@ -288,6 +293,9 @@ flowchart LR
     Admin --> UC8
     Admin --> UC9
     Admin --> UC10
+    Admin --> UC11
+    Admin --> UC13
+    Admin --> UC14
 
     Kasir --> UC1
     Kasir --> UC2
@@ -295,6 +303,20 @@ flowchart LR
     Kasir --> UC4
     Kasir --> UC5
     Kasir --> UC10
+    Kasir --> UC11
+    Kasir --> UC13
+    Kasir --> UC14
+
+    Pelanggan --> UC1
+    Pelanggan --> UC2
+    Pelanggan --> UC3
+    Pelanggan --> UC4
+    Pelanggan --> UC5
+    Pelanggan --> UC10
+    Pelanggan --> UC11
+    Pelanggan --> UC12
+    Pelanggan --> UC13
+    Pelanggan --> UC14
 ```
 
 #### 4.1.3 Activity Diagram (Alur Tambah Produk Menu dengan Upload Foto)
@@ -368,6 +390,30 @@ classDiagram
         +toJson() Map
     }
 
+    class OrderModel {
+        +int id
+        +String orderNumber
+        +int? userId
+        +String buyerName
+        +int productId
+        +String productName
+        +int quantity
+        +double pricePerItem
+        +double totalPrice
+        +String paymentMethod
+        +String status
+        +int estimatedMinutes
+        +String createdAt
+        +int? serverRemainingSeconds
+        +int get remainingSeconds
+        +String get formattedRemainingTime
+        +bool get isCooking
+        +bool get isCookingTimeFinished
+        +String get dynamicStatus
+        +String get formattedTotalPrice
+        +fromJson(Map json)
+    }
+
     class ApiService {
         +login(email, password) ApiResponse
         +register(name, email, password, role) ApiResponse
@@ -379,12 +425,19 @@ classDiagram
         +createProduct(data, XFile image) ApiResponse
         +updateProduct(id, data, XFile image) ApiResponse
         +deleteProduct(id) ApiResponse
+        +buyProduct(id, qty, method) ApiResponse
+        +getOrders(myOrders) ApiResponse
+        +updateOrderStatus(no, status) ApiResponse
+        +deleteOrder(no) ApiResponse
     }
 
     CategoryModel "1" -- "0..*" ProductModel : menaungi
+    UserModel "1" -- "0..*" OrderModel : memesan
+    ProductModel "1" -- "0..*" OrderModel : dipesan & potong stok
     ApiService ..> UserModel : mengelola
     ApiService ..> CategoryModel : memproses
     ApiService ..> ProductModel : memproses
+    ApiService ..> OrderModel : memproses
 ```
 
 ---
@@ -399,7 +452,7 @@ erDiagram
         varchar name "NOT NULL"
         varchar email UK "NOT NULL, UNIQUE"
         varchar password "NOT NULL (Bcrypt Hash)"
-        enum role "NOT NULL, DEFAULT 'kasir'"
+        enum role "NOT NULL, DEFAULT 'pelanggan'"
         timestamp created_at "DEFAULT CURRENT_TIMESTAMP"
         timestamp updated_at "ON UPDATE CURRENT_TIMESTAMP"
     }
@@ -418,13 +471,31 @@ erDiagram
         varchar name "NOT NULL"
         text description "NULL"
         decimal price "NOT NULL, DEFAULT 0.00"
-        int stock "NOT NULL, DEFAULT 0"
+        int stock "NOT NULL, DEFAULT 0 (Stok Berkurang Otomatis)"
         varchar image_url "NULL"
         timestamp created_at "DEFAULT CURRENT_TIMESTAMP"
         timestamp updated_at "ON UPDATE CURRENT_TIMESTAMP"
     }
 
+    orders {
+        int id PK "AUTO_INCREMENT"
+        varchar order_number "NOT NULL (Nota DB-XXXXXX)"
+        int user_id FK "REFERENCES users(id)"
+        varchar buyer_name "NOT NULL"
+        int product_id FK "REFERENCES products(id)"
+        varchar product_name "NOT NULL"
+        int quantity "NOT NULL, DEFAULT 1"
+        decimal price_per_item "NOT NULL"
+        decimal total_price "NOT NULL"
+        varchar payment_method "NOT NULL, DEFAULT 'Tunai'"
+        varchar status "NOT NULL, DEFAULT 'Sedang Dimasak'"
+        int estimated_minutes "NOT NULL, DEFAULT 3"
+        timestamp created_at "DEFAULT CURRENT_TIMESTAMP"
+    }
+
     categories ||--o{ products : "has (1 to Many, ON DELETE CASCADE)"
+    users ||--o{ orders : "membuat pesanan (1 to Many)"
+    products ||--o{ orders : "dipesan & potong stok (1 to Many)"
 ```
 
 #### 4.2.2 Skema Tabel Database (Table Schema)
@@ -434,10 +505,10 @@ Tabel penyimpan data kredensial akun dan peranan otorisasi pengguna.
 | Nama Field | Tipe Data | Nullable | Default | Keterangan |
 | :--- | :--- | :---: | :--- | :--- |
 | `id` | INT | NO | AUTO_INCREMENT | Primary Key |
-| `name` | VARCHAR(100) | NO | - | Nama lengkap pegawai |
+| `name` | VARCHAR(100) | NO | - | Nama lengkap pegawai / pelanggan |
 | `email` | VARCHAR(100) | NO | - | Email pengguna (Unique Key) |
 | `password` | VARCHAR(255) | NO | - | Kata sandi hash bcrypt |
-| `role` | ENUM('admin', 'kasir') | NO | 'kasir' | Hak akses pengguna |
+| `role` | ENUM('admin', 'kasir', 'pelanggan') | NO | 'pelanggan' | Hak akses pengguna |
 | `created_at` | TIMESTAMP | NO | CURRENT_TIMESTAMP | Waktu pendaftaran |
 | `updated_at` | TIMESTAMP | NO | CURRENT_TIMESTAMP | Waktu pembaruan akun |
 
@@ -460,10 +531,28 @@ Tabel produk kuliner yang berelasi dengan tabel `categories` (Data Utama 2).
 | `name` | VARCHAR(150) | NO | - | Nama menu masakan/minuman |
 | `description` | TEXT | YES | NULL | Deskripsi rasa dan bahan |
 | `price` | DECIMAL(12, 2) | NO | 0.00 | Harga satuan menu (Rp) |
-| `stock` | INT | NO | 0 | Jumlah stok siap saji |
+| `stock` | INT | NO | 0 | Jumlah stok porsi (berkurang otomatis) |
 | `image_url` | VARCHAR(255) | YES | NULL | Nama file gambar terupload |
 | `created_at` | TIMESTAMP | NO | CURRENT_TIMESTAMP | Waktu pembuatan |
 | `updated_at` | TIMESTAMP | NO | CURRENT_TIMESTAMP | Waktu pembaruan |
+
+##### 4. Tabel `orders`
+Tabel antrean dapur dan riwayat transaksi pesanan makanan.
+| Nama Field | Tipe Data | Nullable | Default | Keterangan |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | INT | NO | AUTO_INCREMENT | Primary Key |
+| `order_number` | VARCHAR(50) | NO | - | Nomor unik nota pesanan (DB-XXXXXX) |
+| `user_id` | INT | YES | NULL | Foreign Key ke `users(id)` |
+| `buyer_name` | VARCHAR(100) | NO | 'Pelanggan' | Nama konsumen pembeli |
+| `product_id` | INT | NO | - | Foreign Key ke `products(id)` |
+| `product_name` | VARCHAR(150) | NO | - | Nama hidangan yang dipesan |
+| `quantity` | INT | NO | 1 | Kuantitas porsi yang dibeli |
+| `price_per_item` | DECIMAL(12, 2) | NO | - | Harga satuan produk saat dibeli |
+| `total_price` | DECIMAL(12, 2) | NO | - | Total bayar (quantity * price) |
+| `payment_method` | VARCHAR(50) | NO | 'Tunai' | Tunai / QRIS / Transfer / Debit |
+| `status` | VARCHAR(50) | NO | 'Sedang Dimasak' | Sedang Dimasak / Siap Dihidangkan |
+| `estimated_minutes` | INT | NO | 3 | Estimasi waktu memasak (menit) |
+| `created_at` | TIMESTAMP | NO | CURRENT_TIMESTAMP | Waktu pesanan diterbitkan |
 
 ---
 
