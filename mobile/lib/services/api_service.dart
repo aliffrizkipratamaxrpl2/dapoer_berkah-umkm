@@ -447,15 +447,30 @@ class ApiService {
   }) async {
     try {
       final headers = await _getHeaders(isJson: true);
-      final response = await http.post(
-        Uri.parse('${ApiConfig.productsUrl}/$id/buy'),
-        headers: headers,
-        body: jsonEncode({
-          'quantity': quantity,
-          'payment_method': paymentMethod,
-          'notes': notes,
-        }),
-      ).timeout(const Duration(seconds: 10));
+      http.Response response;
+      try {
+        response = await http.post(
+          Uri.parse('${ApiConfig.productsUrl}/$id/buy'),
+          headers: headers,
+          body: jsonEncode({
+            'quantity': quantity,
+            'payment_method': paymentMethod,
+            'notes': notes,
+          }),
+        ).timeout(const Duration(seconds: 7));
+      } catch (firstErr) {
+        // Jika koneksi pertama bermasalah/timeout, deteksi ulang URL backend dan ulangi sekali lagi
+        await ApiConfig.detectWorkingBaseUrl(force: true);
+        response = await http.post(
+          Uri.parse('${ApiConfig.productsUrl}/$id/buy'),
+          headers: headers,
+          body: jsonEncode({
+            'quantity': quantity,
+            'payment_method': paymentMethod,
+            'notes': notes,
+          }),
+        ).timeout(const Duration(seconds: 7));
+      }
 
       final body = jsonDecode(response.body);
       if (response.statusCode == 200 && body['success'] == true) {

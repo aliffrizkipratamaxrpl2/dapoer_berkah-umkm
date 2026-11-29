@@ -79,6 +79,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
     final totalBayar = _product!.price * _buyQuantity;
     String selectedPayment = 'Tunai';
+    bool isProcessing = false;
+
+    // Simpan Navigator dan ScaffoldMessenger dari parent screen agar navigasi stabil & tidak terputus saat modal ditutup
+    final parentNavigator = Navigator.of(context);
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+    final productProvider = Provider.of<ProductProvider>(context, listen: false);
 
     showModalBottomSheet(
       context: context,
@@ -86,15 +92,15 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) {
+      builder: (modalSheetContext) {
         return StatefulBuilder(
-          builder: (context, setModalState) {
+          builder: (innerContext, setModalState) {
             return Padding(
               padding: EdgeInsets.only(
                 left: 20,
                 right: 20,
                 top: 20,
-                bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+                bottom: MediaQuery.of(innerContext).viewInsets.bottom + 20,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -112,7 +118,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       ),
                       IconButton(
                         icon: const Icon(Icons.close),
-                        onPressed: () => Navigator.pop(ctx),
+                        onPressed: isProcessing ? null : () => Navigator.pop(modalSheetContext),
                       ),
                     ],
                   ),
@@ -154,7 +160,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     icon: Icons.payments_outlined,
                     value: 'Tunai',
                     groupValue: selectedPayment,
-                    onChanged: (val) => setModalState(() => selectedPayment = val!),
+                    onChanged: (val) {
+                      if (!isProcessing) setModalState(() => selectedPayment = val!);
+                    },
                   ),
 
                   // 2. QRIS (E-Wallet)
@@ -164,7 +172,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     icon: Icons.qr_code_scanner,
                     value: 'QRIS',
                     groupValue: selectedPayment,
-                    onChanged: (val) => setModalState(() => selectedPayment = val!),
+                    onChanged: (val) {
+                      if (!isProcessing) setModalState(() => selectedPayment = val!);
+                    },
                   ),
 
                   // 3. Transfer Bank
@@ -174,7 +184,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     icon: Icons.account_balance_outlined,
                     value: 'Transfer Bank',
                     groupValue: selectedPayment,
-                    onChanged: (val) => setModalState(() => selectedPayment = val!),
+                    onChanged: (val) {
+                      if (!isProcessing) setModalState(() => selectedPayment = val!);
+                    },
                   ),
 
                   const SizedBox(height: 12),
@@ -201,63 +213,78 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
-                      icon: const Icon(Icons.check_circle_outline, color: Colors.white),
+                      icon: isProcessing
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+                            )
+                          : const Icon(Icons.check_circle_outline, color: Colors.white),
                       label: Text(
-                        'Konfirmasi & Bayar ($selectedPayment)',
+                        isProcessing ? 'Memproses Pesanan & Stok...' : 'Konfirmasi & Bayar ($selectedPayment)',
                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.white),
                       ),
-                      onPressed: () async {
-                        Navigator.pop(ctx);
-                        setState(() {
-                          _isBuying = true;
-                        });
+                      onPressed: isProcessing
+                          ? null
+                          : () async {
+                              setModalState(() => isProcessing = true);
+                              setState(() => _isBuying = true);
 
-                        final provider = Provider.of<ProductProvider>(context, listen: false);
-                        final result = await provider.buyProduct(
-                          _product!.id,
-                          _buyQuantity,
-                          paymentMethod: selectedPayment,
-                        );
-
-                        if (!mounted) return;
-                        setState(() {
-                          _isBuying = false;
-                        });
-
-                        if (result['success'] == true) {
-                          final transaction = result['data']?['transaction'] ?? {};
-                          final orderNumber = transaction['order_number'] ?? 'DB-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
-                          final String? tsString = transaction['timestamp']?.toString();
-                          final DateTime orderCreatedAt = tsString != null
-                              ? (DateTime.tryParse(tsString)?.toLocal() ?? DateTime.now())
-                              : DateTime.now();
-
-                          // Buka Layar Alur Menunggu Memasak & Penyajian Menu
-                          await Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => OrderProcessScreen(
-                                product: _product!,
-                                quantity: _buyQuantity,
-                                totalPrice: totalBayar,
+                              final result = await productProvider.buyProduct(
+                                _product!.id,
+                                _buyQuantity,
                                 paymentMethod: selectedPayment,
-                                orderNumber: orderNumber,
-                                orderCreatedAt: orderCreatedAt,
-                              ),
-                            ),
-                          );
+                              );
 
-                          // Segarkan data produk setelah kembali
-                          _loadProductDetail();
-                        } else {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(result['message'] ?? 'Pembelian gagal.'),
-                              backgroundColor: Colors.redAccent,
-                            ),
-                          );
-                        }
-                      },
+                              // Tutup modal sheet jika masih mounted
+                              if (modalSheetContext.mounted) {
+                                Navigator.pop(modalSheetContext);
+                              }
+
+                              if (!mounted) return;
+                              setState(() => _isBuying = false);
+
+                              if (result['success'] == true) {
+                                final transaction = result['data']?['transaction'] ?? {};
+                                final orderNumber = transaction['order_number'] ??
+                                    'DB-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
+                                final String? tsString = transaction['timestamp']?.toString();
+                                final DateTime orderCreatedAt = tsString != null
+                                    ? (DateTime.tryParse(tsString)?.toLocal() ?? DateTime.now())
+                                    : DateTime.now();
+
+                                // Buka Layar Alur Menunggu Memasak & Penyajian Menu (Dijamin Pasti Muncul Otomatis)
+                                await parentNavigator.push(
+                                  MaterialPageRoute(
+                                    builder: (_) => OrderProcessScreen(
+                                      product: _product!,
+                                      quantity: _buyQuantity,
+                                      totalPrice: totalBayar,
+                                      paymentMethod: selectedPayment,
+                                      orderNumber: orderNumber,
+                                      orderCreatedAt: orderCreatedAt,
+                                    ),
+                                  ),
+                                );
+
+                                // Segarkan data produk setelah kembali
+                                _loadProductDetail();
+                              } else {
+                                scaffoldMessenger.showSnackBar(
+                                  SnackBar(
+                                    content: Text(result['message'] ?? 'Pembelian gagal diproses.'),
+                                    backgroundColor: Colors.redAccent,
+                                    duration: const Duration(seconds: 4),
+                                    behavior: SnackBarBehavior.floating,
+                                    action: SnackBarAction(
+                                      label: 'Coba Lagi',
+                                      textColor: Colors.white,
+                                      onPressed: _confirmBuyProduct,
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
                     ),
                   ),
                 ],

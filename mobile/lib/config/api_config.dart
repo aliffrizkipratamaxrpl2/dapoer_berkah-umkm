@@ -60,8 +60,10 @@ class ApiConfig {
   }
 
   /// Mendeteksi secara otomatis alamat IP backend mana yang sedang aktif merespons request.
-  static Future<String> detectWorkingBaseUrl() async {
-    if (_workingBaseUrl != null) return _workingBaseUrl!;
+  /// Parameter [force] akan memaksa pengujian ulang seluruh kandidat URL meskipun sebelumnya sudah ada URL aktif.
+  static Future<String> detectWorkingBaseUrl({bool force = false}) async {
+    if (!force && _workingBaseUrl != null) return _workingBaseUrl!;
+    if (force) _workingBaseUrl = null;
 
     for (final url in candidateUrls) {
       try {
